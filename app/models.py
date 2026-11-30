@@ -38,6 +38,8 @@ class Produto(db.Model):
     referencia_conjunto = db.Column(db.String(50), nullable=True)
     etiqueta = db.Column(db.String(50), nullable=False)
     imagem_url = db.Column(db.String(200), nullable=False)
+    em_promocao = db.Column(Boolean, default=False, nullable=False)
+    preco_promocional = db.Column(db.Float, nullable=True)
     
     estoque_p = db.Column(db.Integer, default=0, nullable=False)
     estoque_m = db.Column(db.Integer, default=0, nullable=False)

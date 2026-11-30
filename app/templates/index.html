@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=27">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=28">
 </head>
 <body>
 
@@ -18,7 +18,7 @@
         <nav class="nav-left">
             <a href="#lancamentos">Novidades</a>
             <a href="#loja">Comprar</a>
-            <a href="#promocao">Destaques</a>
+            <a href="{% if promocoes %}#ofertas{% else %}#promocao{% endif %}">Destaques</a>
             <a href="#sobre">A Enixs Jeans</a>
         </nav>
         
@@ -96,12 +96,50 @@
         </div>
     </section>
 
+    {% if promocoes %}
+    <section class="promotion-section" id="ofertas" aria-labelledby="promotion-title">
+        <div class="promotion-heading">
+            <div>
+                <p class="eyebrow">Condições especiais</p>
+                <h2 id="promotion-title">Vitrine Promoção</h2>
+            </div>
+            <p>Peças selecionadas com valores especiais para o seu estoque.</p>
+        </div>
+        <div class="promotion-grid">
+            {% for oferta in promocoes %}
+            {% set p = oferta.produto %}
+            <article class="promotion-card">
+                <div class="promotion-image">
+                    <img src="{{ url_for('static', filename=imagem_variacao(p.imagem_url, 'gallery')) }}" alt="{{ p.nome }}" loading="lazy" decoding="async">
+                    {% if oferta.desconto %}
+                    <span class="promotion-badge">{{ (((oferta.preco_original - oferta.preco) / oferta.preco_original) * 100)|round|int }}% OFF</span>
+                    {% else %}
+                    <span class="promotion-badge">Promoção</span>
+                    {% endif %}
+                </div>
+                <div class="promotion-info">
+                    <span class="product-brand">ENIXS JEANS</span>
+                    <h3 class="product-name">{{ p.nome }}</h3>
+                    <div class="promotion-price">
+                        {% if oferta.desconto %}<del>R$ {{ "%.2f"|format(oferta.preco_original) | replace('.', ',') }}</del>{% endif %}
+                        <strong>R$ {{ "%.2f"|format(oferta.preco) | replace('.', ',') }}</strong>
+                        <span>(Atacado)</span>
+                    </div>
+                    <button class="btn-add-minimal" onclick='abrirModalGrade({{ p.id }}, {{ p.nome|tojson }}, {{ oferta.variantes|tojson }}, {{ url_for("static", filename=p.imagem_url)|tojson }}, {{ "true" if p.eh_conjunto else "false" }}, {{ conjuntos_relacionados.get(p.id, none)|tojson }})'>
+                        Aproveitar oferta
+                    </button>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
     <section class="quick-categories" aria-label="Categorias">
-        <a href="#loja">Conjuntos <span>↗</span></a>
-        <a href="#loja">Leggings <span>↗</span></a>
-        <a href="#loja">Tops <span>↗</span></a>
-        <a href="#loja">Casacos <span>↗</span></a>
-        <a href="#loja">Lançamentos <span>↗</span></a>
+        <a href="{{ url_for('main.index') }}#loja" {% if not categoria_atual %}aria-current="page"{% endif %}>Todos <span>↗</span></a>
+        {% for categoria in categorias_disponiveis %}
+        <a href="{{ url_for('main.index', categoria=categoria.slug) }}#loja" {% if categoria_atual == categoria.slug %}aria-current="page"{% endif %}>{{ categoria.nome }} <span>↗</span></a>
+        {% endfor %}
     </section>
 
     <section id="lancamentos" class="section-heading">
@@ -115,12 +153,14 @@
     <!-- Vitrine de Produtos (Paginada) -->
     <main id="loja" class="container">
         <div class="catalog-heading">
-            <h3>Os essenciais</h3>
+            <h3>{{ categoria_titulo }}</h3>
             <a href="#loja">Ver todos <span>→</span></a>
         </div>
         <div class="products-grid">
             {% for p in produtos.items %}
+            {% set oferta = ofertas_por_id.get(p.id) %}
             <div class="product-card">
+                {% if oferta and oferta.desconto %}<span class="product-promotion-badge">{{ (((oferta.preco_original - oferta.preco) / oferta.preco_original) * 100)|round|int }}% OFF</span>{% endif %}
                 <div class="product-img-wrapper product-gallery">
                     <img class="product-main-image" src="{{ url_for('static', filename=imagem_variacao(p.imagem_url, 'gallery')) }}" data-full-src="{{ url_for('static', filename=p.imagem_url) }}" alt="{{ p.nome }}" role="button" tabindex="0" aria-label="Ampliar foto de {{ p.nome }}" onclick="abrirImagemProduto(this)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); abrirImagemProduto(this); }" loading="lazy" decoding="async">
                     {% if p.imagens %}
@@ -145,9 +185,12 @@
                     <h3 class="product-name">{{ p.nome }}</h3>
                     <div class="product-colors" aria-label="Cores variadas">Cores variadas</div>
                     {% if p.eh_conjunto and conjuntos_relacionados.get(p.id) %}<div class="product-set-note">Disponível avulso ou em conjunto completo</div>{% endif %}
-                    <div class="product-price">A partir de R$ {{ "%.2f"|format(p.preco) | replace('.', ',') }} <span style="font-size: 10px; color: #777; font-weight: 400;">(Atacado)</span></div>
+                    <div class="product-price">
+                        {% if oferta and oferta.desconto %}<del>R$ {{ "%.2f"|format(oferta.preco_original) | replace('.', ',') }}</del>{% endif %}
+                        A partir de R$ {{ "%.2f"|format(oferta.preco if oferta and oferta.desconto else p.preco) | replace('.', ',') }} <span style="font-size: 10px; color: #777; font-weight: 400;">(Atacado)</span>
+                    </div>
                     
-                    <button class="btn-add-minimal" onclick='abrirModalGrade({{ p.id }}, {{ p.nome|tojson }}, {{ p.variantes_config|tojson }}, {{ url_for("static", filename=p.imagem_url)|tojson }}, {{ "true" if p.eh_conjunto else "false" }}, {{ conjuntos_relacionados.get(p.id, none)|tojson }})'>
+                    <button class="btn-add-minimal" onclick='abrirModalGrade({{ p.id }}, {{ p.nome|tojson }}, {{ oferta.variantes|tojson if oferta and oferta.desconto else p.variantes_config|tojson }}, {{ url_for("static", filename=p.imagem_url)|tojson }}, {{ "true" if p.eh_conjunto else "false" }}, {{ conjuntos_relacionados.get(p.id, none)|tojson }})'>
                         Montar Grade
                     </button>
                 </div>

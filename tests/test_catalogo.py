@@ -1,5 +1,17 @@
 from app import create_app, db
+from app.category import categoria_por_nome
 from app.models import Produto, Visita
+
+
+def test_categoria_automatica_normaliza_acentos_e_separa_palavras():
+    assert categoria_por_nome('Calça Jeans Cargo') == 'calcas'
+    assert categoria_por_nome('Saia Midi') == 'saias'
+    assert categoria_por_nome('Bermuda feminina') == 'shorts'
+    assert categoria_por_nome('T-Shirt básica') == 'camisas-blusas'
+    assert categoria_por_nome('Vestido Midi') == 'vestidos-conjuntos'
+    assert categoria_por_nome('Conjunto Macacão') == 'vestidos-conjuntos'
+    assert categoria_por_nome('Conjunto short e blusa') == 'vestidos-conjuntos'
+    assert categoria_por_nome('Laptop') == 'outros'
 
 
 def test_homepage_hero_destaca_atacado_e_cadastro_lojista(monkeypatch):
@@ -24,6 +36,90 @@ def test_homepage_hero_destaca_atacado_e_cadastro_lojista(monkeypatch):
     assert "alternarAbaAuth('cadastro')" in html
     assert 'Cadastrar como Lojista' in html
     assert 'hero-slider.js' in html
+    assert 'Vitrine Promoção' not in html
+
+
+def test_homepage_exibe_oferta_com_preco_promocional_e_filtros_com_estoque(monkeypatch):
+    monkeypatch.setenv('DATABASE_URL', 'sqlite://')
+    app = create_app()
+
+    with app.app_context():
+        db.session.add_all([
+            Produto(
+                codigo='PROMO-001',
+                nome='Calça jeans cargo',
+                preco=80,
+                etiqueta='NOVO',
+                imagem_url='img/produto.jpg',
+                em_promocao=True,
+                preco_promocional=55,
+                variantes='[{"cor":"Preto","tamanhos":[{"nome":"M","estoque":2,"preco":80}]}]',
+            ),
+            Produto(
+                codigo='PROMO-002',
+                nome='Saia midi sem estoque',
+                preco=60,
+                etiqueta='NOVO',
+                imagem_url='img/produto.jpg',
+                em_promocao=True,
+                preco_promocional=45,
+                variantes='[{"cor":"Preto","tamanhos":[{"nome":"M","estoque":0,"preco":60}]}]',
+            ),
+        ])
+        db.session.commit()
+
+    with app.test_client() as client:
+        resposta = client.get('/')
+
+    assert resposta.status_code == 200
+    html = resposta.get_data(as_text=True)
+    assert 'Vitrine Promoção' in html
+    assert '55,00' in html
+    assert '80,00' in html
+    assert html.count('class="promotion-card"') == 1
+    assert 'categoria=calcas' in html
+    assert 'categoria=saias' not in html
+
+
+def test_admin_atualiza_preco_promocional_e_api_retorna_os_campos(monkeypatch):
+    monkeypatch.setenv('DATABASE_URL', 'sqlite://')
+    app = create_app()
+
+    with app.app_context():
+        produto = Produto(
+            codigo='PROMO-003',
+            nome='Blusa básica',
+            preco=80,
+            etiqueta='NOVO',
+            imagem_url='img/produto.jpg',
+            variantes='[{"cor":"Preto","tamanhos":[{"nome":"M","estoque":1,"preco":80}]}]',
+        )
+        db.session.add(produto)
+        db.session.commit()
+        produto_id = produto.id
+
+    with app.test_client() as client:
+        with client.session_transaction() as sessao:
+            sessao['admin_logado'] = True
+        resposta = client.post(f'/api/admin/produtos/editar/{produto_id}', data={
+            'codigo': 'PROMO-003',
+            'nome': 'Blusa básica',
+            'preco': '80',
+            'grade': '[{"nome":"M","estoque":1,"preco":80}]',
+            'cores': '["Preto"]',
+            'variantes': '[{"cor":"Preto","tamanhos":[{"nome":"M","estoque":1,"preco":80}]}]',
+            'eh_conjunto': 'false',
+            'referencia_conjunto': '',
+            'em_promocao': 'true',
+            'preco_promocional': '55',
+        })
+        produtos = client.get('/api/admin/produtos').get_json()
+
+    assert resposta.status_code == 200
+    assert resposta.get_json()['sucesso'] is True
+    produto_api = next(produto for produto in produtos if produto['id'] == produto_id)
+    assert produto_api['em_promocao'] is True
+    assert produto_api['preco_promocional'] == 55
 
 
 def test_catalogo_e_publico_e_ignora_estoque(monkeypatch):

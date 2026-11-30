@@ -5,6 +5,7 @@ import os
 from PIL import Image, ImageOps, UnidentifiedImageError
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, session, current_app, flash
 from app.models import Produto, ProdutoImagem, Usuario, Pedido, Admin, Visita, ImagemSite, ImportacaoEstoque, completar_tamanhos
+from app.category import CATEGORIAS, categoria_por_nome
 from app import db
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -69,19 +70,24 @@ def chave_nome_produto(nome):
     return nome.casefold().replace('  ', ' ')
 
 
-def categoria_por_nome(nome):
+def categoria_legada_por_nome(nome):
     texto = chave_nome_produto(nome)
-    if not texto:
-        return None
     if any(token in texto for token in ('conj', 'conjunto', 'short', 'saia', 'vest', 'set', 'colete')):
         return 'conjuntos'
-    if any(token in texto for token in ('legging', 'leggings', 'calça', 'calca')):
+    if any(token in texto for token in ('legging', 'calça', 'calca')):
         return 'leggings'
     if any(token in texto for token in ('casaco', 'jaqueta', 'moletom', 'corta vento')):
         return 'casacos'
-    if any(token in texto for token in ('top', 'crop', 'crops', 'biquini', 'sutiã', 'sutia', 'blusa')):
+    if any(token in texto for token in ('top', 'crop', 'biquini', 'sutiã', 'sutia', 'blusa')):
         return 'tops'
     return None
+
+
+def filtrar_por_categoria(produtos, categoria):
+    categorias_legadas = {'conjuntos', 'leggings', 'casacos', 'tops'}
+    if categoria in categorias_legadas:
+        return [produto for produto in produtos if categoria_legada_por_nome(produto.nome) == categoria]
+    return [produto for produto in produtos if categoria_por_nome(produto.nome) == categoria]
 
 
 def chave_cor(cor):
@@ -287,6 +293,15 @@ def grade_do_produto(produto):
 def variantes_do_produto(produto):
     return produto.variantes_config
 
+
+def estoque_total(produto):
+    return sum(
+        max(0, int(tamanho.get('estoque', 0) or 0))
+        for variante in variantes_do_produto(produto)
+        for tamanho in variante.get('tamanhos', [])
+    )
+
+
 def atualizar_estoque_variante(produto, cor, nome_tamanho, delta):
     variantes = variantes_do_produto(produto)
     for variante in variantes:
@@ -315,6 +330,16 @@ def ler_precos_formulario(form, prefixo=''):
         precos[tamanho] = float(valor) if valor not in (None, '') else None
     return precos
 
+
+def validar_preco_promocional(valor, em_promocao, menor_preco_original):
+    if not em_promocao or valor in (None, ''):
+        return None
+    preco = float(valor)
+    if not math.isfinite(preco) or preco <= 0 or preco >= menor_preco_original:
+        raise ValueError('O preço promocional deve ser positivo e menor que o preço original.')
+    return preco
+
+
 # ==========================================
 # ROTAS DA LOJA E AUTENTICAÇÃO
 # ==========================================
@@ -337,9 +362,10 @@ def index():
     imagens_site = {imagem.chave: imagem.imagem_url for imagem in ImagemSite.query.all()}
 
     categoria = request.args.get('categoria', '').strip().casefold()
-    produtos = Produto.query.order_by(Produto.nome.asc()).all()
+    todos_produtos = Produto.query.order_by(Produto.nome.asc()).all()
+    produtos = todos_produtos
     if categoria:
-        produtos = [produto for produto in produtos if categoria_por_nome(produto.nome) == categoria]
+        produtos = filtrar_por_categoria(produtos, categoria)
 
     agrupados = {}
     for produto in produtos:
@@ -363,11 +389,15 @@ def index():
     produtos_paginados = produtos_ordenados[inicio:fim]
     produtos_por_referencia = {
         str(produto.codigo or '').strip().casefold(): produto
-        for produto in Produto.query.all()
+        for produto in todos_produtos
         if str(produto.codigo or '').strip()
     }
     conjuntos_relacionados = {}
-    for produto in produtos_paginados:
+    produtos_destaque = [
+        produto for produto in todos_produtos
+        if produto.em_promocao and estoque_total(produto) > 0
+    ]
+    for produto in [*produtos_paginados, *produtos_destaque]:
         if not produto.eh_conjunto or not produto.referencia_conjunto:
             continue
         relacionado = produtos_por_referencia.get(produto.referencia_conjunto.strip().casefold())
@@ -379,6 +409,50 @@ def index():
                 'imagem': url_for('static', filename=relacionado.imagem_url),
                 'variantes': variantes_com_cor_hex(variantes_do_produto(relacionado)),
             }
+
+    promocoes = []
+    ofertas_por_id = {}
+    for produto in todos_produtos:
+        if not produto.em_promocao:
+            continue
+        variantes = variantes_do_produto(produto)
+        precos_originais = [
+            float(tamanho.get('preco') or produto.preco)
+            for variante in variantes
+            for tamanho in variante.get('tamanhos', [])
+        ]
+        preco_original = min(precos_originais, default=float(produto.preco))
+        preco_promocional = produto.preco_promocional
+        if preco_promocional is not None and preco_promocional < preco_original:
+            variantes = [
+                {
+                    **variante,
+                    'tamanhos': [
+                        {**tamanho, 'preco': preco_promocional}
+                        for tamanho in variante.get('tamanhos', [])
+                    ],
+                }
+                for variante in variantes
+            ]
+        oferta = {
+            'produto': produto,
+            'variantes': variantes_com_cor_hex(variantes),
+            'preco_original': preco_original,
+            'preco': preco_promocional if preco_promocional is not None and preco_promocional < preco_original else preco_original,
+            'desconto': preco_promocional is not None and preco_promocional < preco_original,
+        }
+        ofertas_por_id[produto.id] = oferta
+        if estoque_total(produto) > 0:
+            promocoes.append(oferta)
+
+    categorias_disponiveis = [
+        {'slug': slug, 'nome': nome}
+        for slug, nome in CATEGORIAS
+        if any(
+            estoque_total(produto) > 0 and categoria_por_nome(produto.nome) == slug
+            for produto in todos_produtos
+        )
+    ]
 
     return render_template('index.html', 
                            produtos=type('PaginaProdutos', (), {
@@ -394,14 +468,18 @@ def index():
                            usuario_logado=current_user.is_authenticated,
                            nome_usuario=current_user.nome if current_user.is_authenticated else '',
                            conjuntos_relacionados=conjuntos_relacionados,
-                           categoria_atual=categoria)
+                           categoria_atual=categoria,
+                           categoria_titulo=next((nome for slug, nome in CATEGORIAS if slug == categoria), 'Os essenciais'),
+                           categorias_disponiveis=categorias_disponiveis,
+                           promocoes=promocoes,
+                           ofertas_por_id=ofertas_por_id)
 
 @main_bp.route('/catalogo')
 def catalogo():
     categoria = request.args.get('categoria', '').strip().casefold()
     produtos = Produto.query.order_by(Produto.nome.asc()).all()
     if categoria:
-        produtos = [produto for produto in produtos if categoria_por_nome(produto.nome) == categoria]
+        produtos = filtrar_por_categoria(produtos, categoria)
 
     agrupados = {}
     for produto in produtos:
@@ -806,6 +884,7 @@ def api_admin_produtos():
     produtos = Produto.query.all()
     return jsonify([{
         "id": p.id, "codigo": p.codigo, "nome": p.nome, "preco": p.preco,
+        "em_promocao": p.em_promocao, "preco_promocional": p.preco_promocional,
         "precos": {tamanho: preco_tamanho(p, tamanho) for tamanho in ('P', 'M', 'G', 'GG')}, "grade": grade_do_produto(p), "cores": p.cores_config, "variantes": variantes_com_cor_hex(variantes_do_produto(p)), "imagem_url": p.imagem_url,
         "eh_conjunto": p.eh_conjunto, "referencia_conjunto": p.referencia_conjunto,
         "imagens": [{"id": imagem.id, "url": imagem.imagem_url} for imagem in p.imagens],
@@ -954,6 +1033,15 @@ def api_admin_cadastrar_produto():
         cores_normalizadas = [cor for cor in (normalizar_cor(item) for item in cores_personalizadas) if cor]
         grade_normalizada = variantes_normalizadas[0]['tamanhos']
         novo_produto = Produto(codigo=codigo, nome=nome, preco=preco_base, preco_p=precos['p'], preco_m=precos['m'], preco_g=precos['g'], preco_gg=precos['gg'], grade=json.dumps(grade_normalizada, ensure_ascii=False), cores=json.dumps(cores_normalizadas), variantes=json.dumps(variantes_normalizadas, ensure_ascii=False), eh_conjunto=eh_conjunto, referencia_conjunto=referencia_conjunto, etiqueta='NOVO', imagem_url='img/default.jpg', estoque_p=quantidades[0], estoque_m=quantidades[1], estoque_g=quantidades[2], estoque_gg=quantidades[3])
+        novo_produto.em_promocao = str(request.form.get('em_promocao', '')).casefold() in {'1', 'true', 'on', 'yes'}
+        novo_produto.preco_promocional = validar_preco_promocional(
+            request.form.get('preco_promocional'),
+            novo_produto.em_promocao,
+            min(
+                (float(tamanho.get('preco') or preco_base) for variante in variantes_normalizadas for tamanho in variante['tamanhos']),
+                default=preco_base,
+            ),
+        )
         db.session.add(novo_produto)
         salvar_imagens_produto(novo_produto, arquivos)
         db.session.commit()
@@ -1015,6 +1103,18 @@ def api_admin_editar_produto(id):
             ]
             prod.variantes = json.dumps(variantes_editadas, ensure_ascii=False)
             prod.grade = json.dumps(variantes_editadas[0].get('tamanhos', []) if variantes_editadas else [], ensure_ascii=False)
+        if 'em_promocao' in request.form or 'preco_promocional' in request.form:
+            prod.em_promocao = str(request.form.get('em_promocao', '')).casefold() in {'1', 'true', 'on', 'yes'}
+            precos_produto = [
+                float(tamanho.get('preco') or prod.preco)
+                for variante in variantes_do_produto(prod)
+                for tamanho in variante.get('tamanhos', [])
+            ]
+            prod.preco_promocional = validar_preco_promocional(
+                request.form.get('preco_promocional'),
+                prod.em_promocao,
+                min(precos_produto, default=float(prod.preco)),
+            )
 
         capa = request.files.get('capa')
         if capa and capa.filename:

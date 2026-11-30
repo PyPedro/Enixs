@@ -94,6 +94,10 @@ def create_app():
                 conexao.execute(text('ALTER TABLE produto ADD COLUMN eh_conjunto BOOLEAN NOT NULL DEFAULT FALSE'))
             if 'referencia_conjunto' not in colunas_produto:
                 conexao.execute(text('ALTER TABLE produto ADD COLUMN referencia_conjunto VARCHAR(50)'))
+            if 'em_promocao' not in colunas_produto:
+                conexao.execute(text('ALTER TABLE produto ADD COLUMN em_promocao BOOLEAN NOT NULL DEFAULT FALSE'))
+            if 'preco_promocional' not in colunas_produto:
+                conexao.execute(text('ALTER TABLE produto ADD COLUMN preco_promocional FLOAT'))
 
         duplicados = db.session.execute(text(
             "SELECT lower(trim(codigo)), COUNT(*) FROM produto "
