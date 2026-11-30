@@ -79,6 +79,9 @@ def test_homepage_exibe_oferta_com_preco_promocional_e_filtros_com_estoque(monke
     assert html.count('class="promotion-card"') == 1
     assert 'categoria=calcas' in html
     assert 'categoria=saias' not in html
+    assert 'aria-label="Ver categoria Calças"' in html
+    assert 'aria-label="Ver categoria Saias"' not in html
+    assert 'class="cat-item" href="/?categoria=calcas#loja"' in html
 
 
 def test_admin_atualiza_preco_promocional_e_api_retorna_os_campos(monkeypatch):

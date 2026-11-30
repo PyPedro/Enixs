@@ -389,6 +389,7 @@ body {
     position: relative;
     overflow: hidden;
     cursor: pointer;
+    text-decoration: none;
 }
 
 .cat-item::after {

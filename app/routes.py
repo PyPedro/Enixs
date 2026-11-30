@@ -446,7 +446,18 @@ def index():
             promocoes.append(oferta)
 
     categorias_disponiveis = [
-        {'slug': slug, 'nome': nome}
+        {
+            'slug': slug,
+            'nome': nome,
+            'imagem': {
+                'calcas': 'categoria_leggings',
+                'saias': 'categoria_tops',
+                'shorts': 'categoria_conjuntos',
+                'camisas-blusas': 'categoria_tops',
+                'vestidos-conjuntos': 'categoria_conjuntos',
+                'outros': 'categoria_casacos',
+            }[slug],
+        }
         for slug, nome in CATEGORIAS
         if any(
             estoque_total(produto) > 0 and categoria_por_nome(produto.nome) == slug

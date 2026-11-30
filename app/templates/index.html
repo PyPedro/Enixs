@@ -255,18 +255,13 @@
     <section class="category-section container">
         <h3 class="category-title">COMPRE POR CATEGORIA</h3>
         <div class="category-grid">
-            <div class="cat-item" style="background-image: url('{{ url_for('static', filename=imagens_site.categoria_conjuntos) }}');">
-                <span>CONJUNTOS</span>
-            </div>
-            <div class="cat-item" style="background-image: url('{{ url_for('static', filename=imagens_site.categoria_leggings) }}');">
-                <span>LEGGINGS</span>
-            </div>
-            <div class="cat-item" style="background-image: url('{{ url_for('static', filename=imagens_site.categoria_casacos) }}');">
-                <span>CASACOS</span>
-            </div>
-            <div class="cat-item" style="background-image: url('{{ url_for('static', filename=imagens_site.categoria_tops) }}');">
-                <span>TOPS</span>
-            </div>
+            {% for categoria in categorias_disponiveis %}
+            <a class="cat-item" href="{{ url_for('main.index', categoria=categoria.slug) }}#loja"
+               aria-label="Ver categoria {{ categoria.nome }}"
+               style="background-image: url('{{ url_for('static', filename=imagens_site[categoria.imagem]) }}');">
+                <span>{{ categoria.nome }}</span>
+            </a>
+            {% endfor %}
         </div>
     </section>
 
