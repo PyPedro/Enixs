@@ -1,6 +1,6 @@
 from app import create_app, db
 from app.category import categoria_por_nome
-from app.models import Produto, Visita
+from app.models import Produto, ProdutoImagem, Visita
 
 
 def test_categoria_automatica_normaliza_acentos_e_separa_palavras():
@@ -203,6 +203,44 @@ def test_catalogo_aplica_desconto_no_preco_e_na_grade_de_compra(monkeypatch):
     assert '"preco": 55' in html
     assert apenas_promocoes.status_code == 200
     assert 'Blusa promocional' in apenas_promocoes.get_data(as_text=True)
+
+
+def test_vitrines_mostram_header_mobile_e_dots_sem_miniaturas(monkeypatch):
+    monkeypatch.setenv('DATABASE_URL', 'sqlite://')
+    app = create_app()
+
+    with app.app_context():
+        produto = Produto(
+            codigo='GAL-001',
+            nome='Calça jeans reta',
+            preco=80,
+            etiqueta='NOVO',
+            imagem_url='img/produto.jpg',
+            variantes='[{"cor":"Azul","tamanhos":[{"nome":"M","estoque":2,"preco":80}]}]',
+        )
+        db.session.add(produto)
+        db.session.flush()
+        db.session.add(ProdutoImagem(produto_id=produto.id, imagem_url='img/produto-detalhe.jpg', ordem=0))
+        db.session.commit()
+
+    with app.test_client() as client:
+        paginas = [client.get('/'), client.get('/catalogo')]
+        script_home = client.get('/static/script.js').get_data(as_text=True)
+        script_catalogo = client.get('/static/catalogo.js').get_data(as_text=True)
+
+    for resposta in paginas:
+        assert resposta.status_code == 200
+        html = resposta.get_data(as_text=True)
+        assert 'class="nav-menu-toggle"' in html
+        assert 'class="logo">ENIXS<small>JEANS</small>' in html
+        assert 'class="nav-dropdown"' in html
+        assert 'class="product-gallery-dots"' in html
+        assert 'class="product-thumbnail"' not in html
+        assert 'class="gallery-counter"' not in html
+        assert 'Modelagens confortáveis, acabamento premium e peças versáteis para o dia a dia e revenda.' in html
+
+    assert 'evento.pointerType === \'touch\'' in script_home
+    assert 'evento.pointerType === \'touch\'' in script_catalogo
 
 
 def test_script_do_catalogo_usa_carrinho_local_e_checkout_whatsapp(monkeypatch):

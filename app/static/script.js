@@ -19,21 +19,20 @@ function trocarImagemProduto(botao, imagemUrl) {
         if (Number(galeria.dataset.imageRequest) === requisicao) imagemPrincipal.src = imagemUrl;
     });
     if (botao.dataset.fullSrc) imagemPrincipal.dataset.fullSrc = botao.dataset.fullSrc;
-    const miniaturas = Array.from(galeria.querySelectorAll('.product-thumbnail'));
+    const miniaturas = Array.from(galeria.querySelectorAll('button[data-gallery-src]'));
     miniaturas.forEach(thumbnail => {
         thumbnail.classList.remove('active');
         thumbnail.setAttribute('aria-selected', 'false');
     });
     botao.classList.add('active');
     botao.setAttribute('aria-selected', 'true');
-    const contador = galeria.querySelector('.gallery-counter');
-    if (contador) contador.textContent = `${miniaturas.indexOf(botao) + 1} / ${miniaturas.length}`;
+    galeria.dataset.activeImage = String(miniaturas.indexOf(botao));
 }
 
 function precarregarImagemGaleria(botao, direcao = 0) {
     const galeria = botao.closest('.product-gallery');
     if (!galeria) return;
-    const miniaturas = Array.from(galeria.querySelectorAll('.product-thumbnail'));
+    const miniaturas = Array.from(galeria.querySelectorAll('button[data-gallery-src]'));
     let alvo = botao;
     if (direcao) {
         const atual = miniaturas.findIndex(miniatura => miniatura.classList.contains('active'));
@@ -48,12 +47,11 @@ function precarregarImagemGaleria(botao, direcao = 0) {
 function navegarGaleria(botao, direcao) {
     const galeria = botao.closest('.product-gallery');
     if (!galeria) return;
-    const miniaturas = Array.from(galeria.querySelectorAll('.product-thumbnail'));
+    const miniaturas = Array.from(galeria.querySelectorAll('button[data-gallery-src]'));
     const atual = miniaturas.findIndex(miniatura => miniatura.classList.contains('active'));
     const proximo = (atual + direcao + miniaturas.length) % miniaturas.length;
     const miniatura = miniaturas[proximo];
     trocarImagemProduto(miniatura, miniatura.dataset.gallerySrc);
-    miniatura.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
 }
 
 function abrirImagemProduto(imagem) {
@@ -63,7 +61,7 @@ function abrirImagemProduto(imagem) {
 
     galeriaImagemAmpliada = galeria;
     imagemOrigemAmpliada = imagem;
-    const miniaturas = galeria ? Array.from(galeria.querySelectorAll('.product-thumbnail')) : [];
+    const miniaturas = galeria ? Array.from(galeria.querySelectorAll('button[data-gallery-src]')) : [];
     indiceImagemAmpliada = Math.max(0, miniaturas.findIndex(miniatura => miniatura.classList.contains('active')));
     atualizarImagemAmpliada();
     modal.style.display = 'flex';
@@ -79,7 +77,7 @@ function atualizarImagemAmpliada() {
     if (!modal || !imagem || !contador) return;
 
     const miniaturas = galeriaImagemAmpliada
-        ? Array.from(galeriaImagemAmpliada.querySelectorAll('.product-thumbnail'))
+        ? Array.from(galeriaImagemAmpliada.querySelectorAll('button[data-gallery-src]'))
         : [];
     const principal = galeriaImagemAmpliada?.querySelector('.product-main-image') || imagemOrigemAmpliada;
     const miniatura = miniaturas[indiceImagemAmpliada];
@@ -92,7 +90,7 @@ function atualizarImagemAmpliada() {
 
 function navegarImagemAmpliada(direcao) {
     if (!galeriaImagemAmpliada) return;
-    const miniaturas = Array.from(galeriaImagemAmpliada.querySelectorAll('.product-thumbnail'));
+    const miniaturas = Array.from(galeriaImagemAmpliada.querySelectorAll('button[data-gallery-src]'));
     if (miniaturas.length < 2) return;
 
     indiceImagemAmpliada = (indiceImagemAmpliada + direcao + miniaturas.length) % miniaturas.length;
@@ -121,6 +119,52 @@ document.addEventListener('keydown', evento => {
     if (evento.key === 'ArrowLeft') navegarImagemAmpliada(-1);
     if (evento.key === 'ArrowRight') navegarImagemAmpliada(1);
 });
+
+function inicializarGestosGaleria() {
+    const permiteHover = window.matchMedia('(hover: hover) and (pointer: fine)');
+    document.querySelectorAll('.product-gallery').forEach(galeria => {
+        const imagem = galeria.querySelector('.product-main-image');
+        const pontos = Array.from(galeria.querySelectorAll('button[data-gallery-src]'));
+        if (!imagem || pontos.length < 2) return;
+
+        if (permiteHover.matches) {
+            imagem.addEventListener('mouseenter', () => {
+                trocarImagemProduto(pontos[1], pontos[1].dataset.gallerySrc);
+            });
+            imagem.addEventListener('mouseleave', () => {
+                if (!document.body.classList.contains('image-viewer-open')) {
+                    trocarImagemProduto(pontos[0], pontos[0].dataset.gallerySrc);
+                }
+            });
+            pontos.slice(1).forEach(ponto => {
+                ponto.addEventListener('pointerenter', () => trocarImagemProduto(ponto, ponto.dataset.gallerySrc));
+            });
+        }
+
+        let inicioToque = null;
+        galeria.addEventListener('pointerdown', evento => {
+            if (evento.pointerType === 'touch') inicioToque = { x: evento.clientX, y: evento.clientY };
+        });
+        galeria.addEventListener('pointerup', evento => {
+            if (!inicioToque || evento.pointerType !== 'touch') return;
+            const deltaX = evento.clientX - inicioToque.x;
+            const deltaY = evento.clientY - inicioToque.y;
+            inicioToque = null;
+            if (Math.abs(deltaX) < 40 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+            navegarGaleria(galeria, deltaX < 0 ? 1 : -1);
+            galeria.dataset.swipedAt = String(Date.now());
+        });
+        galeria.addEventListener('pointercancel', () => { inicioToque = null; });
+        galeria.addEventListener('click', evento => {
+            if (evento.target.closest('.product-main-image') && Date.now() - Number(galeria.dataset.swipedAt || 0) < 500) {
+                evento.preventDefault();
+                evento.stopPropagation();
+            }
+        }, true);
+    });
+}
+
+inicializarGestosGaleria();
 
 // ==========================================
 // FUNÇÕES DE ALERTAS (MODAL CUSTOMIZADO)

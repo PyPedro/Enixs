@@ -574,6 +574,7 @@ def catalogo():
         conjuntos_relacionados=conjuntos_relacionados,
         categoria_atual=categoria,
         categoria_titulo='Todos em promoção' if somente_promocoes else 'Catálogo',
+        categorias_disponiveis=[{'slug': slug, 'nome': nome} for slug, nome in CATEGORIAS],
         ofertas_por_id=ofertas_por_id,
         somente_promocoes=somente_promocoes,
     )

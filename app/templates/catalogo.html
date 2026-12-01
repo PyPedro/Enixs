@@ -9,22 +9,36 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=30">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=31">
 </head>
 <body>
 
     <!-- Cabeçalho Principal -->
     <header class="main-header">
-        <nav class="nav-left">
+        <button type="button" class="nav-menu-toggle" aria-controls="main-navigation" aria-expanded="false">
+            <span>Menu</span><span aria-hidden="true">≡</span>
+        </button>
+        <nav id="main-navigation" class="nav-left" aria-label="Navegação principal">
             <a href="#lancamentos">Novidades</a>
             <a href="#loja">Comprar</a>
             <a href="#promocao">Destaques</a>
             <a href="#sobre">A Enixs Jeans</a>
+            <details class="nav-dropdown">
+                <summary>Categorias <span aria-hidden="true">↗</span></summary>
+                <div class="nav-dropdown-menu">
+                    <a href="{{ url_for('main.catalogo') }}#loja">Todos os produtos</a>
+                    {% for categoria in categorias_disponiveis %}
+                    <a href="{{ url_for('main.catalogo', categoria=categoria.slug) }}#loja">{{ categoria.nome }}</a>
+                    {% endfor %}
+                </div>
+            </details>
         </nav>
-
+        <a class="logo-container" href="{{ url_for('main.index') }}" aria-label="Enixs Jeans, início">
+            <span class="logo">ENIXS<small>JEANS</small></span>
+        </a>
         <div class="nav-right">
             <!-- Botão Busca -->
-            <a href="#" onclick="abrirBuscaModal(); return false;" class="nav-icon-link">
+            <a href="#" onclick="abrirBuscaModal(); return false;" class="nav-icon-link" aria-label="Buscar produtos">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -33,7 +47,7 @@
             </a>
 
             <!-- Botão Pedido -->
-            <a href="#" class="cart-trigger nav-icon-link" onclick="toggleCarrinho(); return false;">
+            <a href="#" class="cart-trigger nav-icon-link" onclick="toggleCarrinho(); return false;" aria-label="Abrir pedido">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
                     <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -68,14 +82,14 @@
             <p class="eyebrow">A coleção essencial</p>
             <h2>Feita para acompanhar<br>todos os seus movimentos.</h2>
         </div>
-        <p>Modelagens confortáveis, acabamento premium e peças versáteis para treinar, viver e vender.</p>
+        <p>Modelagens confortáveis, acabamento premium e peças versáteis para o dia a dia e revenda.</p>
+        <a class="section-heading-link" href="#loja">VER TODOS <span aria-hidden="true">→</span></a>
     </section>
 
     <!-- Vitrine de Produtos (Paginada) -->
     <main id="loja" class="container">
         <div class="catalog-heading">
             <h3>{{ categoria_titulo }}</h3>
-            <a href="#loja">Ver todos <span>→</span></a>
         </div>
         <div class="products-grid">
             {% for p in produtos.items %}
@@ -85,18 +99,10 @@
                 <div class="product-img-wrapper product-gallery">
                     <img class="product-main-image" src="{{ url_for('static', filename=imagem_variacao(p.imagem_url, 'gallery')) }}" data-full-src="{{ url_for('static', filename=p.imagem_url) }}" alt="{{ p.nome }}" role="button" tabindex="0" aria-label="Ampliar foto de {{ p.nome }}" onclick="abrirImagemProduto(this)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); abrirImagemProduto(this); }" loading="lazy" decoding="async">
                     {% if p.imagens %}
-                    {% set total_imagens = p.imagens|length + 1 %}
-                    <button type="button" class="gallery-arrow gallery-arrow-prev" aria-label="Imagem anterior" onpointerenter="precarregarImagemGaleria(this, -1)" onclick="navegarGaleria(this, -1)">‹</button>
-                    <button type="button" class="gallery-arrow gallery-arrow-next" aria-label="Próxima imagem" onpointerenter="precarregarImagemGaleria(this, 1)" onclick="navegarGaleria(this, 1)">›</button>
-                    <span class="gallery-counter" aria-live="polite">1 / {{ total_imagens }}</span>
-                    <div class="product-thumbnails" role="tablist" aria-label="Fotos de {{ p.nome }}">
-                        <button type="button" class="product-thumbnail active" role="tab" aria-selected="true" aria-label="Foto 1 de {{ p.nome }}" data-gallery-src="{{ url_for('static', filename=imagem_variacao(p.imagem_url, 'gallery')) }}" data-full-src="{{ url_for('static', filename=p.imagem_url) }}" onpointerenter="precarregarImagemGaleria(this)" onclick="trocarImagemProduto(this, this.dataset.gallerySrc)">
-                            <img src="{{ url_for('static', filename=imagem_variacao(p.imagem_url, 'thumb')) }}" alt="Capa de {{ p.nome }}" loading="lazy" decoding="async">
-                        </button>
+                    <div class="product-gallery-dots" role="tablist" aria-label="Fotos de {{ p.nome }}">
+                        <button type="button" class="product-dot active" role="tab" aria-selected="true" aria-label="Foto 1 de {{ p.nome }}" data-gallery-src="{{ url_for('static', filename=imagem_variacao(p.imagem_url, 'gallery')) }}" data-full-src="{{ url_for('static', filename=p.imagem_url) }}" onclick="trocarImagemProduto(this, this.dataset.gallerySrc)"></button>
                         {% for imagem in p.imagens %}
-                        <button type="button" class="product-thumbnail" role="tab" aria-selected="false" aria-label="Foto {{ loop.index + 1 }} de {{ p.nome }}" data-gallery-src="{{ url_for('static', filename=imagem_variacao(imagem.imagem_url, 'gallery')) }}" data-full-src="{{ url_for('static', filename=imagem.imagem_url) }}" onpointerenter="precarregarImagemGaleria(this)" onclick="trocarImagemProduto(this, this.dataset.gallerySrc)">
-                            <img src="{{ url_for('static', filename=imagem_variacao(imagem.imagem_url, 'thumb')) }}" alt="Foto {{ loop.index }} de {{ p.nome }}" loading="lazy" decoding="async">
-                        </button>
+                        <button type="button" class="product-dot" role="tab" aria-selected="false" aria-label="Foto {{ loop.index + 1 }} de {{ p.nome }}" data-gallery-src="{{ url_for('static', filename=imagem_variacao(imagem.imagem_url, 'gallery')) }}" data-full-src="{{ url_for('static', filename=imagem.imagem_url) }}" onclick="trocarImagemProduto(this, this.dataset.gallerySrc)"></button>
                         {% endfor %}
                     </div>
                     {% endif %}
@@ -282,6 +288,7 @@
         <span id="productImageViewerCounter" class="image-viewer-counter" aria-live="polite"></span>
     </div>
 
-    <script src="{{ url_for('static', filename='catalogo.js') }}?v=2"></script>
+    <script src="{{ url_for('static', filename='catalogo.js') }}?v=3"></script>
+    <script src="{{ url_for('static', filename='navigation.js') }}?v=1"></script>
 </body>
 </html>
