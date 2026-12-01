@@ -107,7 +107,7 @@
                     <div class="product-price">A partir de R$ {{ "%.2f"|format(p.preco) | replace('.', ',') }} <span style="font-size: 10px; color: #777; font-weight: 400;">(Atacado)</span></div>
 
                     <button class="btn-add-minimal" onclick='abrirModalGrade({{ p.id }}, {{ p.nome|tojson }}, {{ p.variantes_config|tojson }}, {{ url_for("static", filename=p.imagem_url)|tojson }}, {{ "true" if p.eh_conjunto else "false" }}, {{ conjuntos_relacionados.get(p.id, none)|tojson }})'>
-                        Montar Grade
+                        Escolher tamanhos
                     </button>
                 </div>
             </div>
