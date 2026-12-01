@@ -2,6 +2,7 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Centro de Controle - Enixs Jeans</title>
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -92,14 +93,14 @@
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.5); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(4px); }
         .modal-content { background: #fff; padding: 30px; border-radius: 16px; position: relative; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); animation: scaleUp 0.3s ease-out; }
         @keyframes scaleUp { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-        .modal-close { position: absolute; top: 20px; right: 20px; background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; color: var(--text-muted); display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .modal-close { position: absolute; top: 16px; right: 16px; background: #f1f5f9; border: none; width: 44px; height: 44px; border-radius: 50%; font-size: 18px; cursor: pointer; color: var(--text-muted); display: flex; align-items: center; justify-content: center; transition: 0.2s; }
         .modal-close:hover { background: #e2e8f0; color: var(--text-main); }
         
         .footer { text-align: center; font-size: 12px; color: #94a3b8; padding: 30px 0; font-weight: 500; }
 
         .form-group { margin-bottom: 18px; }
         .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--text-main); margin-bottom: 6px; }
-        .form-control { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; outline: none; transition: all 0.2s; background: #f8fafc; }
+        .form-control { width: 100%; min-height: 44px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; outline: none; transition: all 0.2s; background: #f8fafc; }
         .form-control:focus { border-color: var(--brand-blue); background: #fff; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
 
         .site-images-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; }
@@ -128,7 +129,7 @@
         .stock-product-list { display: grid; gap: 8px; }
         .stock-product { overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
         .stock-product[open] { border-color: #bfdbfe; box-shadow: 0 2px 8px rgba(37,99,235,.06); }
-        .stock-product-summary { min-height: 68px; display: grid; grid-template-columns: 48px minmax(0, 1fr) 18px; gap: 10px; align-items: center; padding: 11px 12px; cursor: pointer; list-style: none; }
+        .stock-product-summary { min-height: 68px; display: grid; grid-template-columns: 28px 48px minmax(0, 1fr) 18px; gap: 10px; align-items: center; padding: 11px 12px; cursor: pointer; list-style: none; }
         .stock-product-summary::-webkit-details-marker { display: none; }
         .stock-product-code { color: var(--brand-blue); font-size: 12px; font-weight: 800; }
         .stock-product-heading { min-width: 0; }
@@ -150,10 +151,10 @@
         .stock-size-value { min-width: 54px; display: inline-flex; align-items: center; justify-content: space-between; gap: 7px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 5px; background: #fff; color: var(--text-main); font-size: 10px; white-space: nowrap; }
         .stock-size-value strong { font-size: 10px; font-weight: 700; }
         .stock-product-actions { display: flex; justify-content: flex-end; gap: 6px; }
-        .stock-product-actions .btn-primary { width: 34px; min-width: 34px; height: 34px; min-height: 34px; justify-content: center; padding: 6px; border-radius: 6px; box-shadow: none; }
+        .stock-product-actions .btn-primary { width: auto; min-width: 44px; min-height: 44px; justify-content: center; padding: 8px; border-radius: 6px; box-shadow: none; }
         .stock-search { margin-bottom: 10px; }
         .stock-search label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-        .stock-search input { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: var(--text-main); font: inherit; font-size: 13px; }
+        .stock-search input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: var(--text-main); font: inherit; font-size: 13px; }
         .stock-search input:focus { outline: 2px solid rgba(37,99,235,.22); border-color: var(--brand-blue); }
         .stock-empty { padding: 18px 12px; color: var(--text-muted); text-align: center; font-size: 12px; }
         .image-dropzone { position: relative; display: grid; justify-items: center; gap: 7px; min-height: 104px; padding: 18px; border: 1.5px dashed var(--border); border-radius: 7px; background: #f8fafc; color: var(--text-muted); text-align: center; font-size: 12px; cursor: pointer; transition: border-color .18s, background .18s, color .18s; }
@@ -168,15 +169,46 @@
         .image-thumb button { position: absolute; top: 7px; right: 7px; padding: 4px 6px; border: 0; border-radius: 5px; background: rgba(15,23,42,.78); color: #fff; font-size: 9px; cursor: pointer; }
         .image-empty-state { grid-column: 1 / -1; padding: 8px 0; color: var(--text-muted); font-size: 11px; }
         .product-save-button:disabled { opacity: .7; cursor: wait; transform: none; }
+        .mobile-nav-toggle { display: none; }
+        .stock-list-section { margin: 18px 0 28px; }
+        .stock-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
+        .stock-list-heading h3 { margin: 0; font-size: 15px; font-weight: 800; }
+        .stock-count { min-width: 28px; padding: 4px 8px; border-radius: 999px; background: #e2e8f0; color: #334155; text-align: center; font-size: 11px; font-weight: 800; }
+        .stock-toolbar, .stock-promotions-search { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+        .stock-toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .stock-toolbar .btn-primary, .stock-product-actions .btn-primary { min-height: 44px; }
+        .stock-promotions-search input { width: min(100%, 340px); min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 7px; background: #fff; font: inherit; }
+        .stock-reference-result { margin-top: 6px; }
+        .stock-reference-result button { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid #bfdbfe; border-radius: 7px; background: #eff6ff; color: #1d4ed8; text-align: left; font-weight: 700; cursor: pointer; }
+        .stock-product-summary { grid-template-columns: 28px 48px minmax(0, 1fr) 18px; }
+        .stock-select { width: 20px; height: 20px; margin: 0; accent-color: var(--brand-blue); }
+        .stock-product-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+        .stock-badge { padding: 3px 6px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-size: 9px; font-weight: 800; }
+        .stock-badge.inactive { background: #fee2e2; color: #b91c1c; }
+        .stock-promo-price { color: #047857; font-size: 11px; font-weight: 800; }
+        .stock-bulk-bar { position: fixed; z-index: 950; right: 16px; bottom: 16px; left: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 1px solid #bfdbfe; border-radius: 12px; background: rgba(255,255,255,.97); box-shadow: 0 12px 35px rgba(15,23,42,.18); }
+        .stock-bulk-bar[hidden] { display: none; }
+        .stock-bulk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .stock-bulk-actions .btn-primary { min-height: 44px; }
+        .discount-modal-content { width: min(440px, 100%); }
+        .discount-preview { margin: 10px 0; padding: 14px; border-radius: 9px; background: #f8fafc; line-height: 1.7; }
+        .discount-preview del { display: block; color: var(--text-muted); font-size: 12px; }
+        .discount-preview strong { color: #047857; font-size: 20px; }
+        .stock-feedback { min-height: 20px; margin: 8px 0 0; font-size: 12px; }
+        .stock-zero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .stock-card-select { display: flex; align-items: center; justify-content: center; }
+        .admin-nav-backdrop { display: none; }
+        .table-container tbody tr[ data-empty="true"] { text-align: center; }
+        .order-items-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px; }
         @media (min-width: 700px) {
-            .stock-product-summary { grid-template-columns: 70px minmax(0, 1fr) minmax(110px, auto) 18px; padding: 13px 16px; }
-            .stock-product-meta { margin: 0; text-align: right; }
+            .stock-product-summary { grid-template-columns: 28px minmax(64px, 100px) minmax(0, 1fr) 18px; padding: 13px 16px; }
+            .stock-product-meta { margin-top: 3px; text-align: left; }
             .stock-product-desktop-meta { display: block; }
             .stock-product-content { padding: 0 16px 14px; }
             .stock-product-content { padding: 0 16px 12px; }
             .stock-variant-heading, .stock-variant { grid-template-columns: minmax(180px, 230px) minmax(0, 1fr); gap: 14px; }
         }
-        .add-inline { margin-top: 8px; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: var(--text-main); padding: 8px 12px; font-size: 11px; font-weight: 700; cursor: pointer; }
+        .add-inline { min-height: 44px; margin-top: 8px; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: var(--text-main); padding: 8px 12px; font-size: 11px; font-weight: 700; cursor: pointer; }
         .add-inline:hover { border-color: var(--brand-blue); color: var(--brand-blue); background: #f8fbff; }
         .variant-editor-backdrop { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(15,23,42,.48); backdrop-filter: blur(8px); opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
         .variant-editor-backdrop.open { opacity: 1; visibility: visible; }
@@ -197,6 +229,67 @@
             .variant-editor { padding: 20px 16px; }
             .floating-variant-row { grid-template-columns: 1fr 1fr; }
             .floating-variant-row input:first-child { grid-column: span 2; }
+        }
+
+        @media (max-width: 700px) {
+            body { width: 100%; min-height: 100vh; height: auto; overflow-x: hidden; padding: 12px; }
+            .btn-primary { min-height: 44px; }
+            .form-control, .floating-variant-row input { min-height: 44px; }
+            .modal-close { top: 8px; right: 8px; }
+            .variant-editor-close { width: 44px; height: 44px; }
+            .top-header { align-items: flex-start; gap: 8px; margin-bottom: 14px; }
+            .header-titles h1 { font-size: 20px; line-height: 1.2; }
+            .header-titles span { font-size: 9px; }
+            .mobile-nav-toggle { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text-main); font-size: 20px; }
+            .top-header > div:last-child { gap: 6px !important; }
+            .top-header .btn-primary { min-height: 44px; padding: 8px 12px; }
+            .top-nav { display: none; width: 100%; margin: 0 0 18px; padding: 7px; flex-direction: column; align-items: stretch; }
+            .top-nav.is-open { display: flex; }
+            .nav-tab { width: 100%; min-height: 44px; justify-content: flex-start; padding: 10px 12px; white-space: normal; text-align: left; }
+            .row-kpis, .row-charts { grid-template-columns: minmax(0, 1fr) !important; gap: 10px; }
+            .kpi-card, .chart-card { min-width: 0; padding: 14px; }
+            .kpi-value { font-size: 23px; }
+            .row-kanban { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0 !important; overflow-x: hidden; gap: 10px; }
+            .kanban-col { min-width: 0; }
+            .kanban-list { max-height: 360px; }
+            .page-section > div[style*="justify-content: space-between"] { align-items: flex-start !important; flex-direction: column; }
+            .page-section, .chart-card, .table-container, .stock-product-list { min-width: 0; max-width: 100%; }
+            .site-images-grid { grid-template-columns: minmax(0, 1fr); }
+            .table-container { overflow: visible; border: 0; background: transparent; box-shadow: none; }
+            .table-container table, .table-container tbody { display: block; width: 100%; }
+            .table-container thead { display: none; }
+            .table-container tbody tr { display: block; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+            .table-container tbody td { display: grid; grid-template-columns: minmax(95px, 38%) minmax(0, 1fr); gap: 8px; align-items: start; padding: 8px 2px; border-bottom: 1px solid #eef2f6; overflow-wrap: anywhere; }
+            .table-container tbody td:last-child { border-bottom: 0; }
+            .table-container tbody td[data-label]:not([data-label=""])::before { content: attr(data-label); color: var(--text-muted); font-size: 10px; font-weight: 800; }
+            .table-container tbody td[colspan] { display: block; text-align: center; }
+            .table-container tbody td[colspan]::before { content: none !important; }
+            .table-container td input[type="checkbox"] { width: 20px; height: 20px; }
+            .order-items-table, .order-items-table tbody { display: block; width: 100% !important; }
+            .order-items-table thead { display: none; }
+            .order-items-table tbody tr { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+            .order-items-table tbody td { display: grid; gap: 3px; padding: 8px; text-align: left !important; overflow-wrap: anywhere; }
+            .order-items-table tbody td::before { content: attr(data-label); color: var(--text-muted); font-size: 9px; font-weight: 800; text-transform: uppercase; }
+            .stock-product-summary { grid-template-columns: 24px minmax(48px, auto) minmax(0, 1fr) 18px; gap: 7px; padding: 10px 8px; }
+            .stock-product-code { font-size: 10px; overflow-wrap: anywhere; }
+            .stock-product-content { padding: 0 9px 10px; }
+            .stock-variant-heading, .stock-variant { grid-template-columns: minmax(75px, .4fr) minmax(0, 1fr); gap: 6px; }
+            .stock-size-value { min-width: 48px; }
+            .stock-product-actions { justify-content: flex-start; flex-wrap: wrap; }
+            .stock-product-actions .btn-primary { width: auto; min-width: 44px; min-height: 44px; padding: 8px; }
+            .stock-toolbar, .stock-promotions-search { align-items: stretch; flex-direction: column; }
+            .stock-toolbar-actions, .stock-zero-actions { display: grid; grid-template-columns: 1fr; }
+            .stock-toolbar-actions .btn-primary, .stock-zero-actions .btn-primary, .stock-promotions-search input { width: 100%; }
+            .stock-list-heading { align-items: baseline; }
+            .stock-bulk-bar { right: 8px; bottom: 8px; left: 8px; align-items: stretch; flex-direction: column; padding: 10px; }
+            .stock-bulk-actions { display: grid; grid-template-columns: 1fr 1fr; }
+            .stock-bulk-actions .btn-primary { justify-content: center; padding: 8px; }
+            .discount-modal-content { max-height: 90svh; overflow-y: auto; padding: 22px 16px; }
+            .modal-overlay { padding: 10px; }
+            .modal-content { max-height: 94svh; padding: 22px 14px; }
+            #page-admins .chart-card > div[style*="grid-template-columns"] { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; }
+            .page-section > div[style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; }
+            .footer { padding: 20px 0; }
         }
 
         ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -233,18 +326,19 @@
             <h1>Visão Geral da Operação</h1>
         </div>
         <div style="display: flex; gap: 12px; align-items: center;">
+            <button type="button" class="mobile-nav-toggle" onclick="toggleAdminNav()" aria-label="Abrir menu" aria-expanded="false">☰</button>
             <button class="btn-primary btn-outline btn-danger" onclick="window.location.href='/admin/logout'">Sair</button>
         </div>
     </div>
 
-    <div class="top-nav">
-        <button class="nav-tab active" onclick="switchPage('dashboard')">📊 Dashboard</button>
-        <button class="nav-tab" onclick="switchPage('pedidos')">🛒 Pedidos (Expedição)</button>
-        <button class="nav-tab" onclick="switchPage('estoque')">📦 Estoque</button>
-        <button class="nav-tab" onclick="switchPage('imagens-site'); carregarImagensSite();">🖼️ Imagens do site</button>
-        <button class="nav-tab" onclick="switchPage('relatorios')">📈 Relatórios</button>
-        <button class="nav-tab" onclick="switchPage('usuarios'); carregarUsuarios();">👥 Usuários</button>
-        <button class="nav-tab" onclick="switchPage('admins'); carregarAdministradores();">🔐 Administradores</button>
+    <div id="admin-nav" class="top-nav">
+        <button class="nav-tab active" onclick="switchPage('dashboard', this)">📊 Dashboard</button>
+        <button class="nav-tab" onclick="switchPage('pedidos', this)">🛒 Pedidos (Expedição)</button>
+        <button class="nav-tab" onclick="switchPage('estoque', this)">📦 Estoque</button>
+        <button class="nav-tab" onclick="switchPage('imagens-site', this); carregarImagensSite();">🖼️ Imagens do site</button>
+        <button class="nav-tab" onclick="switchPage('relatorios', this)">📈 Relatórios</button>
+        <button class="nav-tab" onclick="switchPage('usuarios', this); carregarUsuarios();">👥 Usuários</button>
+        <button class="nav-tab" onclick="switchPage('admins', this); carregarAdministradores();">🔐 Administradores</button>
     </div>
 
     <!-- PÁGINA 1: DASHBOARD -->
@@ -330,8 +424,31 @@
                 <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">Importar CSV</button>
             </form>
         </div>
+        <div class="stock-toolbar">
+            <label><input id="selecionar-todos-produtos" type="checkbox" onchange="selecionarTodosProdutos(this.checked)"> Selecionar todos</label>
+            <div class="stock-zero-actions">
+                <button type="button" class="btn-primary btn-outline" onclick="abrirConfirmacaoEstoqueZero('inativar')">Inativar todos com estoque zero</button>
+                <button type="button" class="btn-primary btn-outline" onclick="abrirConfirmacaoEstoqueZero('ativar')">Ativar zerados</button>
+            </div>
+        </div>
         <div class="stock-search"><label for="estoque-busca">Buscar produto por código ou nome</label><input id="estoque-busca" type="search" placeholder="Buscar por código ou produto" autocomplete="off" oninput="filtrarEstoque()" aria-controls="estoque-lista"></div>
-        <div id="estoque-lista" class="stock-product-list" aria-label="Produtos e estoque"></div>
+        <div id="estoque-lista" aria-label="Produtos e estoque">
+            <section class="stock-list-section" aria-labelledby="stock-promotions-title">
+                <div class="stock-list-heading"><h3 id="stock-promotions-title">Em Promoção</h3><span id="estoque-promocoes-contador" class="stock-count">0</span></div>
+                <div class="stock-promotions-search">
+                    <label class="sr-only" for="busca-referencia-promocao">Adicionar produto à promoção pela referência</label>
+                    <input id="busca-referencia-promocao" type="search" placeholder="Adicionar à promoção pela referência" autocomplete="off" oninput="buscarReferenciaPromocao()" aria-controls="resultado-referencia-promocao">
+                    <div id="resultado-referencia-promocao" class="stock-reference-result" aria-live="polite"></div>
+                </div>
+                <div id="estoque-promocoes" class="stock-product-list"></div>
+                <p id="estoque-promocoes-vazio" class="stock-empty" hidden>Nenhum produto em promoção.</p>
+            </section>
+            <section class="stock-list-section" aria-labelledby="stock-other-title">
+                <div class="stock-list-heading"><h3 id="stock-other-title">Demais Produtos</h3><span id="estoque-demais-contador" class="stock-count">0</span></div>
+                <div id="estoque-demais" class="stock-product-list"></div>
+                <p id="estoque-demais-vazio" class="stock-empty" hidden>Nenhum produto encontrado.</p>
+            </section>
+        </div>
         <p id="estoque-sem-resultados" class="stock-empty" hidden>Nenhum produto cadastrado.</p>
     </div>
 
@@ -440,6 +557,42 @@
         </div>
     </div>
 
+    <div id="stockZeroConfirmModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="stockZeroTitle">
+        <div class="modal-content discount-modal-content">
+            <button type="button" class="modal-close" onclick="fecharModalEstoqueZero()">×</button>
+            <h3 id="stockZeroTitle" style="margin: 0 0 12px; font-size: 19px;">Confirmar atualização de estoque</h3>
+            <p id="stockZeroPrompt" style="font-size: 14px; line-height: 1.5;"></p>
+            <p id="stockZeroFeedback" class="stock-feedback" role="status" aria-live="polite"></p>
+            <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px;">
+                <button type="button" class="btn-primary btn-outline" onclick="fecharModalEstoqueZero()">Cancelar</button>
+                <button id="stockZeroConfirmButton" type="button" class="btn-primary" onclick="confirmarEstoqueZero()">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="discountModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="discountTitle">
+        <div class="modal-content discount-modal-content">
+            <button type="button" class="modal-close" onclick="fecharModalDesconto()">×</button>
+            <h3 id="discountTitle" style="margin: 0 0 6px; font-size: 19px;">Aplicar desconto</h3>
+            <p id="discountProductName" style="margin: 0 0 16px; color: var(--text-muted); font-size: 12px;"></p>
+            <div class="form-group">
+                <label for="discountType">Tipo de desconto</label>
+                <select id="discountType" class="form-control" onchange="atualizarPreviewDesconto()">
+                    <option value="percentual">Percentual (%)</option>
+                    <option value="valor">Valor a descontar (R$)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="discountValue">Desconto</label>
+                <input id="discountValue" class="form-control" type="number" min="0.01" step="0.01" inputmode="decimal" oninput="atualizarPreviewDesconto()">
+            </div>
+            <div id="discountPreview" class="discount-preview" aria-live="polite"></div>
+            <p id="discountFeedback" class="stock-feedback" role="status" aria-live="polite"></p>
+            <button id="discountApplyButton" type="button" class="btn-primary" style="width: 100%; justify-content: center;" onclick="salvarDesconto()">Aplicar desconto</button>
+            <button id="discountRemoveButton" type="button" class="btn-primary btn-outline" style="width: 100%; justify-content: center; margin-top: 8px;" onclick="removerDesconto()">Remover desconto</button>
+        </div>
+    </div>
+
     <div id="variantEditor" class="variant-editor-backdrop" onclick="fecharEditorVariante(event)">
         <div class="variant-editor glass-panel" onclick="event.stopPropagation()">
             <button type="button" class="variant-editor-close" onclick="fecharEditorVariante()">×</button>
@@ -470,7 +623,7 @@
                 <div><span style="color: var(--text-muted); width: 80px; display: inline-block;">Logística:</span> <strong id="detalhe_frete_tipo"></strong></div>
             </div>
 
-            <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px;">
+            <table class="order-items-table">
                 <thead>
                     <tr style="background: #f8fafc;">
                         <th style="padding: 12px; text-align: left; width: 60px; border-bottom: 2px solid var(--border);">Cód.</th>
@@ -498,6 +651,14 @@
         </div>
     </div>
 
+    <div id="stockBulkBar" class="stock-bulk-bar" hidden>
+        <strong><span id="stockBulkCount">0</span> selecionado(s)</strong>
+        <div class="stock-bulk-actions">
+            <button type="button" class="btn-primary" onclick="abrirModalDesconto(Array.from(produtosSelecionados))">Aplicar desconto</button>
+            <button type="button" class="btn-primary btn-outline" onclick="removerDesconto()">Remover desconto</button>
+        </div>
+    </div>
+
     <script>
         let abcChartInstance = null; 
         let freteChartInstance = null;
@@ -506,12 +667,27 @@
         let clientesChartInstance = null;
         let bancoDePedidos = {}; 
         let bancoDeProdutos = {};
+        let produtosSelecionados = new Set();
+        let idsDescontoAtual = [];
+        let acaoEstoqueZeroAtual = '';
 
-        function switchPage(pageId) {
+        function switchPage(pageId, tab) {
             document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
             document.getElementById('page-' + pageId).classList.add('active');
-            event.currentTarget.classList.add('active');
+            tab?.classList.add('active');
+            document.getElementById('admin-nav').classList.remove('is-open');
+            const toggle = document.querySelector('.mobile-nav-toggle');
+            toggle?.setAttribute('aria-expanded', 'false');
+            toggle?.setAttribute('aria-label', 'Abrir menu');
+        }
+
+        function toggleAdminNav() {
+            const nav = document.getElementById('admin-nav');
+            const aberto = nav.classList.toggle('is-open');
+            const toggle = document.querySelector('.mobile-nav-toggle');
+            toggle?.setAttribute('aria-expanded', String(aberto));
+            toggle?.setAttribute('aria-label', aberto ? 'Fechar menu' : 'Abrir menu');
         }
 
         function carregarPainelUnificado() {
@@ -672,7 +848,7 @@
             p.itens.forEach(i => {
                 const precoUn = parseFloat(i.preco);
                 const sub = i.quantidade * precoUn;
-                htmlItens += `<tr><td style="padding: 12px; border-bottom: 1px solid var(--border); font-weight: 800; color: var(--brand-blue);">${i.codigo || '-'}</td><td style="padding: 12px; border-bottom: 1px solid var(--border); color: var(--text-main); font-weight: 500;">${i.nome}</td><td style="padding: 12px; border-bottom: 1px solid var(--border); text-align:center; font-weight: 600;">${i.tamanho}</td><td style="padding: 12px; border-bottom: 1px solid var(--border); text-align:center; font-weight: 600;">${i.quantidade}</td><td style="padding: 12px; border-bottom: 1px solid var(--border); text-align:right; color: var(--text-muted);">R$ ${precoUn.toFixed(2).replace('.', ',')}</td><td style="padding: 12px; border-bottom: 1px solid var(--border); text-align:right; font-weight:700; color: var(--text-main);">R$ ${sub.toFixed(2).replace('.', ',')}</td></tr>`;
+                htmlItens += `<tr><td data-label="Código" style="padding: 12px; border-bottom: 1px solid var(--border); font-weight: 800; color: var(--brand-blue);">${i.codigo || '-'}</td><td data-label="Produto" style="padding: 12px; border-bottom: 1px solid var(--border); color: var(--text-main); font-weight: 500;">${i.nome}</td><td data-label="Tamanho" style="padding: 12px; border-bottom: 1px solid var(--border); text-align:center; font-weight: 600;">${i.tamanho}</td><td data-label="Quantidade" style="padding: 12px; border-bottom: 1px solid var(--border); text-align:center; font-weight: 600;">${i.quantidade}</td><td data-label="Valor unitário" style="padding: 12px; border-bottom: 1px solid var(--border); text-align:right; color: var(--text-muted);">R$ ${precoUn.toFixed(2).replace('.', ',')}</td><td data-label="Subtotal" style="padding: 12px; border-bottom: 1px solid var(--border); text-align:right; font-weight:700; color: var(--text-main);">R$ ${sub.toFixed(2).replace('.', ',')}</td></tr>`;
             });
             document.getElementById('detalhe_itens').innerHTML = htmlItens;
             document.getElementById('detalhe_total').innerText = 'R$ ' + p.total.toFixed(2).replace('.', ',');
@@ -741,22 +917,63 @@
             return PALETA_CORES_VARIANTES[nome] || ( /^#[0-9a-f]{6}$/i.test(nome) ? nome : '#8b8b8b');
         }
 
-        function carregarEstoque() {
-            fetch('/api/admin/produtos').then(r=>r.json()).then(data => {
-                bancoDeProdutos = {};
-                document.getElementById('estoque-lista').innerHTML = data.map(p => {
-                    bancoDeProdutos[p.id] = p;
-                    const variantes = p.variantes || [];
-                    const termoBusca = escaparHtml(`${p.codigo || ''} ${p.nome || ''}`.trim());
-                    const variantesHtml = variantes.map(variante => `<div class="stock-variant"><span class="stock-color-name"><span class="stock-color-swatch" style="--swatch-color:${escaparHtml(variante.cor_hex || corHexEditor(variante.cor))}"></span>${escaparHtml(variante.cor_nome || variante.cor || 'Cor não definida')}</span><span class="stock-size-list">${(variante.tamanhos || []).map(tamanho => `<span class="stock-size-value"><span>${escaparHtml(tamanho.nome)}</span><strong>${Number(tamanho.estoque) || 0}</strong></span>`).join('')}</span></div>`).join('');
-                    const totalEstoque = variantes.reduce((total, variante) => total + (variante.tamanhos || []).reduce((soma, tamanho) => soma + (Number(tamanho.estoque) || 0), 0), 0);
-                    const resumo = `${variantes.length} ${variantes.length === 1 ? 'cor' : 'cores'} · ${totalEstoque} ${totalEstoque === 1 ? 'peça' : 'peças'}`;
-                    return `<details class="stock-product" data-search="${termoBusca}"><summary class="stock-product-summary"><span class="stock-product-code">${escaparHtml(p.codigo || '-')}</span><span class="stock-product-heading"><span class="stock-product-name">${escaparHtml(p.nome)}</span><span class="stock-product-meta">${resumo}</span></span><span class="stock-product-meta stock-product-desktop-meta">Ver estoque</span><svg class="stock-product-chevron" aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="stock-product-content"><div class="stock-product-detail-top"><span class="stock-detail-title">Estoque por cor e tamanho</span><div class="stock-product-actions"><button type="button" onclick="abrirModalEditarProduto(${p.id})" class="btn-primary" style="background: var(--warning);" title="Editar produto" aria-label="Editar produto ${escaparHtml(p.codigo || '')}">✏️</button><button type="button" onclick="excluirProduto(${p.id})" class="btn-primary" style="background: var(--danger);" title="Excluir produto" aria-label="Excluir produto ${escaparHtml(p.codigo || '')}">🗑️</button></div></div><div class="stock-variant-list"><div class="stock-variant-heading"><span>Cor</span><span>Tamanho / unidades</span></div>${variantesHtml || '<span class="stock-size-value">Sem grade cadastrada</span>'}</div></div></details>`
-                }).join('');
+        function estoqueTotalProduto(produto) {
+            return (produto.variantes || []).reduce((total, variante) => total + (variante.tamanhos || []).reduce((soma, tamanho) => soma + Math.max(0, Number(tamanho.estoque) || 0), 0), 0);
+        }
+
+        function precoOriginalProduto(produto) {
+            const precos = (produto.variantes || []).flatMap(variante => (variante.tamanhos || []).map(tamanho => Number(tamanho.preco) || Number(produto.preco) || 0));
+            return precos.length ? Math.min(...precos) : Number(produto.preco) || 0;
+        }
+
+        function renderizarProdutoEstoque(produto) {
+            const variantes = produto.variantes || [];
+            const totalEstoque = estoqueTotalProduto(produto);
+            const resumo = `${variantes.length} ${variantes.length === 1 ? 'cor' : 'cores'} · ${totalEstoque} ${totalEstoque === 1 ? 'peça' : 'peças'}`;
+            const variantesHtml = variantes.map(variante => `<div class="stock-variant"><span class="stock-color-name"><span class="stock-color-swatch" style="--swatch-color:${escaparHtml(variante.cor_hex || corHexEditor(variante.cor))}"></span>${escaparHtml(variante.cor_nome || variante.cor || 'Cor não definida')}</span><span class="stock-size-list">${(variante.tamanhos || []).map(tamanho => `<span class="stock-size-value"><span>${escaparHtml(tamanho.nome)}</span><strong>${Number(tamanho.estoque) || 0}</strong></span>`).join('')}</span></div>`).join('');
+            const promocao = Boolean(produto.em_promocao);
+            const ativo = produto.ativo !== false;
+            const precoPromo = Number(produto.preco_promocional);
+            const badges = `${promocao ? `<span class="stock-badge">Em promoção</span>${precoPromo > 0 ? `<span class="stock-promo-price">R$ ${precoPromo.toFixed(2).replace('.', ',')}</span>` : ''}` : ''}${!ativo ? '<span class="stock-badge inactive">Inativo</span>' : ''}`;
+            return `<details class="stock-product" data-id="${produto.id}" data-search="${escaparHtml(`${produto.codigo || ''} ${produto.nome || ''}`.trim())}">
+                <summary class="stock-product-summary">
+                    <span class="stock-card-select"><input class="stock-select" type="checkbox" aria-label="Selecionar ${escaparHtml(produto.codigo || produto.nome)}" ${produtosSelecionados.has(Number(produto.id)) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="alternarSelecaoProduto(${produto.id}, this.checked)"></span>
+                    <span class="stock-product-code">${escaparHtml(produto.codigo || '-')}</span>
+                    <span class="stock-product-heading"><span class="stock-product-name">${escaparHtml(produto.nome)}</span><span class="stock-product-meta">${resumo}</span><span class="stock-product-badges">${badges}</span></span>
+                    <svg class="stock-product-chevron" aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </summary>
+                <div class="stock-product-content">
+                    <div class="stock-product-detail-top"><span class="stock-detail-title">Estoque por cor e tamanho</span></div>
+                    <div class="stock-product-actions">
+                        <button type="button" onclick="abrirModalDesconto([${produto.id}])" class="btn-primary" title="Aplicar desconto">Aplicar desconto</button>
+                        ${promocao ? `<button type="button" onclick="atualizarPromocao(${produto.id}, 'remover')" class="btn-primary btn-outline">Remover promoção</button>` : ''}
+                        <button type="button" onclick="abrirModalEditarProduto(${produto.id})" class="btn-primary" style="background: var(--warning);" title="Editar produto" aria-label="Editar produto ${escaparHtml(produto.codigo || '')}">✏️</button>
+                        <button type="button" onclick="excluirProduto(${produto.id})" class="btn-primary" style="background: var(--danger);" title="Excluir produto" aria-label="Excluir produto ${escaparHtml(produto.codigo || '')}">🗑️</button>
+                    </div>
+                    <div class="stock-variant-list"><div class="stock-variant-heading"><span>Cor</span><span>Tamanho / unidades</span></div>${variantesHtml || '<span class="stock-size-value">Sem grade cadastrada</span>'}</div>
+                </div>
+            </details>`;
+        }
+
+        async function carregarEstoque() {
+            try {
+                const resposta = await fetch('/api/admin/produtos');
+                const data = await resposta.json();
+                if (!resposta.ok || !Array.isArray(data)) throw new Error('Não foi possível carregar os produtos do estoque.');
+                bancoDeProdutos = Object.fromEntries(data.map(produto => [produto.id, produto]));
+                produtosSelecionados = new Set(Array.from(produtosSelecionados).filter(id => bancoDeProdutos[id]));
+                const emPromocao = data.filter(produto => produto.em_promocao);
+                const demais = data.filter(produto => !produto.em_promocao);
+                document.getElementById('estoque-promocoes').innerHTML = emPromocao.map(renderizarProdutoEstoque).join('');
+                document.getElementById('estoque-demais').innerHTML = demais.map(renderizarProdutoEstoque).join('');
                 atualizarOpcoesReferenciaConjunto('cad_referencia_conjunto');
                 atualizarOpcoesReferenciaConjunto('edit_referencia_conjunto');
                 filtrarEstoque();
-            });
+                atualizarSelecaoEstoque();
+            } catch (erro) {
+                console.error('Falha ao carregar o estoque.', erro);
+                alert(erro.message || 'Falha ao carregar o estoque.');
+            }
         }
 
         function atualizarOpcoesReferenciaConjunto(selectId, referencia = '', produtoAtualId = null) {
@@ -778,16 +995,243 @@
         function filtrarEstoque() {
             const termo = document.getElementById('estoque-busca').value.trim().toLocaleLowerCase('pt-BR');
             const produtos = Array.from(document.querySelectorAll('#estoque-lista .stock-product'));
-            let encontrados = 0;
+            let encontradosPromocao = 0;
+            let encontradosDemais = 0;
             produtos.forEach(produto => {
                 const corresponde = produto.dataset.search.toLocaleLowerCase('pt-BR').includes(termo);
                 produto.hidden = !corresponde;
-                if (corresponde) encontrados++;
+                if (corresponde && produto.parentElement.id === 'estoque-promocoes') encontradosPromocao++;
+                if (corresponde && produto.parentElement.id === 'estoque-demais') encontradosDemais++;
             });
+            document.getElementById('estoque-promocoes-contador').textContent = encontradosPromocao;
+            document.getElementById('estoque-demais-contador').textContent = encontradosDemais;
+            document.getElementById('estoque-promocoes-vazio').hidden = encontradosPromocao > 0;
+            document.getElementById('estoque-demais-vazio').hidden = encontradosDemais > 0;
+            const total = Object.keys(bancoDeProdutos).length;
             const mensagem = document.getElementById('estoque-sem-resultados');
-            mensagem.hidden = encontrados > 0;
+            mensagem.hidden = total > 0;
             mensagem.textContent = termo ? 'Nenhum produto encontrado.' : 'Nenhum produto cadastrado.';
         }
+
+        function atualizarSelecaoEstoque() {
+            const selecionados = Array.from(produtosSelecionados).filter(id => bancoDeProdutos[id]);
+            produtosSelecionados = new Set(selecionados);
+            document.getElementById('stockBulkCount').textContent = selecionados.length;
+            document.getElementById('stockBulkBar').hidden = selecionados.length === 0;
+            const caixasVisiveis = Array.from(document.querySelectorAll('#estoque-lista .stock-product:not([hidden]) .stock-select'));
+            const todosSelecionados = caixasVisiveis.length > 0 && caixasVisiveis.every(caixa => caixa.checked);
+            const selecionarTodos = document.getElementById('selecionar-todos-produtos');
+            selecionarTodos.checked = todosSelecionados;
+            selecionarTodos.indeterminate = caixasVisiveis.some(caixa => caixa.checked) && !todosSelecionados;
+        }
+
+        function alternarSelecaoProduto(id, selecionado) {
+            if (selecionado) produtosSelecionados.add(Number(id));
+            else produtosSelecionados.delete(Number(id));
+            atualizarSelecaoEstoque();
+        }
+
+        function selecionarTodosProdutos(selecionado) {
+            document.querySelectorAll('#estoque-lista .stock-product:not([hidden])').forEach(produto => {
+                const id = Number(produto.dataset.id);
+                const caixa = produto.querySelector('.stock-select');
+                if (caixa) caixa.checked = selecionado;
+                if (selecionado) produtosSelecionados.add(id);
+                else produtosSelecionados.delete(id);
+            });
+            atualizarSelecaoEstoque();
+        }
+
+        function buscarReferenciaPromocao() {
+            const consulta = document.getElementById('busca-referencia-promocao').value.trim().toLocaleLowerCase('pt-BR');
+            const resultado = document.getElementById('resultado-referencia-promocao');
+            if (!consulta) {
+                resultado.replaceChildren();
+                return;
+            }
+            const encontrados = Object.values(bancoDeProdutos).filter(produto =>
+                !produto.em_promocao && String(produto.codigo || '').toLocaleLowerCase('pt-BR').includes(consulta)
+            ).slice(0, 5);
+            resultado.innerHTML = encontrados.length
+                ? encontrados.map(produto => `<button type="button" onclick="atualizarPromocao(${produto.id}, 'adicionar')">${escaparHtml(produto.codigo || '')} · ${escaparHtml(produto.nome)} — Adicionar</button>`).join('')
+                : '<span class="stock-empty">Nenhuma referência disponível.</span>';
+        }
+
+        async function atualizarPromocao(id, acao) {
+            const produto = bancoDeProdutos[id];
+            if (!produto) return;
+            try {
+                const resposta = await fetch('/api/admin/produtos/promocao', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id, referencia: produto.codigo, acao })
+                });
+                const dados = await resposta.json();
+                if (!resposta.ok || !dados.sucesso) throw new Error(dados.mensagem || 'Não foi possível atualizar a promoção.');
+                await carregarEstoque();
+                document.getElementById('resultado-referencia-promocao').replaceChildren();
+                document.getElementById('busca-referencia-promocao').value = '';
+                alert(dados.mensagem);
+            } catch (erro) {
+                alert(erro.message || 'Não foi possível atualizar a promoção.');
+            }
+        }
+
+        function formatarMoeda(valor) {
+            return `R$ ${Number(valor).toFixed(2).replace('.', ',')}`;
+        }
+
+        function abrirModalDesconto(ids) {
+            idsDescontoAtual = Array.from(new Set(ids.map(Number))).filter(id => bancoDeProdutos[id]);
+            if (!idsDescontoAtual.length) return;
+            const produtos = idsDescontoAtual.map(id => bancoDeProdutos[id]);
+            document.getElementById('discountProductName').textContent = produtos.length === 1
+                ? `${produtos[0].codigo || ''} · ${produtos[0].nome}`
+                : `${produtos.length} produtos selecionados`;
+            document.getElementById('discountFeedback').textContent = '';
+            document.getElementById('discountValue').value = '';
+            document.getElementById('discountType').value = 'percentual';
+            document.getElementById('discountModal').style.display = 'flex';
+            atualizarPreviewDesconto();
+        }
+
+        function fecharModalDesconto() {
+            document.getElementById('discountModal').style.display = 'none';
+            idsDescontoAtual = [];
+        }
+
+        function atualizarPreviewDesconto() {
+            const preview = document.getElementById('discountPreview');
+            const valor = Number(document.getElementById('discountValue').value);
+            const tipo = document.getElementById('discountType').value;
+            const produtos = idsDescontoAtual.map(id => bancoDeProdutos[id]).filter(Boolean);
+            if (!produtos.length || !Number.isFinite(valor) || valor <= 0) {
+                preview.textContent = 'Informe o desconto para visualizar o novo preço.';
+                return;
+            }
+            const calcular = produto => {
+                const original = precoOriginalProduto(produto);
+                const desconto = tipo === 'percentual' ? original * valor / 100 : valor;
+                return { original, promocional: Math.round((original - desconto) * 100) / 100 };
+            };
+            const precos = produtos.map(calcular);
+            const invalidos = precos.filter(preco => preco.original <= 0 || preco.promocional <= 0 || preco.promocional >= preco.original);
+            if (invalidos.length) {
+                preview.textContent = 'O desconto precisa manter o preço promocional acima de R$ 0,00 e abaixo do preço original.';
+                return;
+            }
+            const primeiro = precos[0];
+            preview.innerHTML = `${produtos.length > 1 ? `<span>${produtos.length} produtos · </span>` : ''}<del>${formatarMoeda(primeiro.original)}</del> <strong>${formatarMoeda(primeiro.promocional)}</strong>${produtos.length > 1 ? '<span> (prévia do primeiro produto)</span>' : ''}`;
+        }
+
+        async function enviarAlteracaoDesconto(ids, dados) {
+            const resposta = await fetch('/api/admin/produtos/desconto-lote', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids, ...dados })
+            });
+            const resultado = await resposta.json();
+            if (!resposta.ok || !resultado.sucesso) throw new Error(resultado.mensagem || 'Não foi possível atualizar os descontos.');
+            return resultado;
+        }
+
+        async function salvarDesconto() {
+            const feedback = document.getElementById('discountFeedback');
+            const botao = document.getElementById('discountApplyButton');
+            const valor = Number(document.getElementById('discountValue').value);
+            if (!Number.isFinite(valor) || valor <= 0) {
+                feedback.textContent = 'Informe um desconto positivo.';
+                return;
+            }
+            const ids = [...idsDescontoAtual];
+            const aplicadoEmLote = ids.length > 1;
+            botao.disabled = true;
+            botao.textContent = 'Aplicando...';
+            try {
+                const resultado = await enviarAlteracaoDesconto(ids, {
+                    acao: 'aplicar',
+                    tipo: document.getElementById('discountType').value,
+                    valor
+                });
+                fecharModalDesconto();
+                if (aplicadoEmLote) produtosSelecionados.clear();
+                await carregarEstoque();
+                alert(resultado.mensagem);
+            } catch (erro) {
+                feedback.textContent = erro.message || 'Não foi possível aplicar o desconto.';
+            } finally {
+                botao.disabled = false;
+                botao.textContent = 'Aplicar desconto';
+            }
+        }
+
+        async function removerDesconto() {
+            const ids = idsDescontoAtual.length ? [...idsDescontoAtual] : Array.from(produtosSelecionados);
+            if (!ids.length) return;
+            const removidoEmLote = ids.length > 1;
+            try {
+                const resultado = await enviarAlteracaoDesconto(ids, { acao: 'remover' });
+                fecharModalDesconto();
+                if (removidoEmLote) produtosSelecionados.clear();
+                await carregarEstoque();
+                alert(resultado.mensagem);
+            } catch (erro) {
+                alert(erro.message || 'Não foi possível remover os descontos.');
+            }
+        }
+
+        function produtosEstoqueZero(acao) {
+            return Object.values(bancoDeProdutos).filter(produto =>
+                estoqueTotalProduto(produto) === 0 && (acao === 'inativar' ? produto.ativo !== false : produto.ativo === false)
+            );
+        }
+
+        function abrirConfirmacaoEstoqueZero(acao) {
+            acaoEstoqueZeroAtual = acao;
+            const quantidade = produtosEstoqueZero(acao).length;
+            document.getElementById('stockZeroTitle').textContent = acao === 'inativar' ? 'Inativar produtos sem estoque' : 'Ativar produtos zerados';
+            document.getElementById('stockZeroPrompt').textContent = acao === 'inativar'
+                ? `${quantidade} produto(s) com estoque total igual a zero serão inativados. Deseja continuar?`
+                : `${quantidade} produto(s) inativos com estoque igual a zero serão ativados. Deseja continuar?`;
+            document.getElementById('stockZeroFeedback').textContent = '';
+            document.getElementById('stockZeroConfirmButton').disabled = false;
+            document.getElementById('stockZeroConfirmButton').textContent = 'Confirmar';
+            document.getElementById('stockZeroConfirmModal').style.display = 'flex';
+        }
+
+        function fecharModalEstoqueZero() {
+            document.getElementById('stockZeroConfirmModal').style.display = 'none';
+        }
+
+        async function confirmarEstoqueZero() {
+            const botao = document.getElementById('stockZeroConfirmButton');
+            const feedback = document.getElementById('stockZeroFeedback');
+            botao.disabled = true;
+            botao.textContent = 'Atualizando...';
+            try {
+                const resposta = await fetch('/api/admin/produtos/estoque-zero', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ acao: acaoEstoqueZeroAtual })
+                });
+                const resultado = await resposta.json();
+                if (!resposta.ok || !resultado.sucesso) throw new Error(resultado.mensagem || 'Não foi possível atualizar o estoque.');
+                feedback.textContent = resultado.mensagem;
+                await carregarEstoque();
+                window.setTimeout(fecharModalEstoqueZero, 700);
+            } catch (erro) {
+                feedback.textContent = erro.message || 'Não foi possível atualizar o estoque.';
+                botao.disabled = false;
+                botao.textContent = 'Tentar novamente';
+            }
+        }
+
+        document.addEventListener('keydown', evento => {
+            if (evento.key === 'Escape') {
+                fecharModalDesconto();
+                fecharModalEstoqueZero();
+            }
+        });
 
         function carregarAdministradores() {
             fetch('/api/admin/admins').then(res => res.json()).then(data => {

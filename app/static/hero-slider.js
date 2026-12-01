@@ -6,11 +6,52 @@
     const pagination = hero.querySelector('.home-hero-pagination');
     const previousButton = hero.querySelector('.home-hero-prev');
     const nextButton = hero.querySelector('.home-hero-next');
+    const modal = document.getElementById('homeHeroModal');
+    const closeButton = hero.querySelector('.home-hero-close');
 
-    if (!pagination || !previousButton || !nextButton || slides.length < 2) {
+    if (!modal || !pagination || !previousButton || !nextButton || slides.length < 2) {
         hero.querySelector('.home-hero-controls')?.setAttribute('hidden', '');
         return;
     }
+
+    const storageKey = 'enixs-home-hero-dismissed';
+    const fecharModal = () => {
+        modal.hidden = true;
+        modal.classList.remove('is-open');
+        document.body.classList.remove('hero-modal-open');
+        window.clearInterval(temporizador);
+        temporizador = undefined;
+        try {
+            sessionStorage.setItem(storageKey, 'true');
+        } catch (error) {
+            console.error('Não foi possível registrar o fechamento do destaque nesta sessão.', error);
+        }
+    };
+
+    let temporizador;
+    let pausado = false;
+    try {
+        if (sessionStorage.getItem(storageKey) !== 'true') {
+            modal.hidden = false;
+            modal.classList.add('is-open');
+            document.body.classList.add('hero-modal-open');
+            closeButton?.focus();
+        }
+    } catch (error) {
+        console.error('Não foi possível verificar a exibição do destaque nesta sessão.', error);
+        modal.hidden = false;
+        modal.classList.add('is-open');
+        document.body.classList.add('hero-modal-open');
+    }
+
+    closeButton?.addEventListener('click', fecharModal);
+    modal.addEventListener('click', event => {
+        if (event.target === modal) fecharModal();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !modal.hidden) fecharModal();
+    });
+    hero.querySelectorAll('.hero-cta').forEach(link => link.addEventListener('click', fecharModal));
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const dots = slides.map((_, index) => {
@@ -25,8 +66,6 @@
     });
 
     let indiceAtual = 0;
-    let temporizador;
-    let pausado = false;
 
     function mostrarSlide(indice) {
         indiceAtual = (indice + slides.length) % slides.length;
@@ -46,7 +85,7 @@
 
     function iniciarRotacao() {
         pararRotacao();
-        if (pausado || document.hidden || reducedMotion.matches) return;
+        if (pausado || document.hidden || reducedMotion.matches || modal.hidden) return;
         temporizador = window.setInterval(() => mostrarSlide(indiceAtual + 1), 6500);
     }
 

@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=24">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=30">
 </head>
 <body>
 
@@ -74,12 +74,14 @@
     <!-- Vitrine de Produtos (Paginada) -->
     <main id="loja" class="container">
         <div class="catalog-heading">
-            <h3>Catálogo</h3>
+            <h3>{{ categoria_titulo }}</h3>
             <a href="#loja">Ver todos <span>→</span></a>
         </div>
         <div class="products-grid">
             {% for p in produtos.items %}
+            {% set oferta = ofertas_por_id.get(p.id) %}
             <div class="product-card">
+                {% if oferta and oferta.desconto %}<span class="product-promotion-badge">-{{ oferta.desconto_percentual }}%</span>{% endif %}
                 <div class="product-img-wrapper product-gallery">
                     <img class="product-main-image" src="{{ url_for('static', filename=imagem_variacao(p.imagem_url, 'gallery')) }}" data-full-src="{{ url_for('static', filename=p.imagem_url) }}" alt="{{ p.nome }}" role="button" tabindex="0" aria-label="Ampliar foto de {{ p.nome }}" onclick="abrirImagemProduto(this)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); abrirImagemProduto(this); }" loading="lazy" decoding="async">
                     {% if p.imagens %}
@@ -104,9 +106,12 @@
                     <h3 class="product-name">{{ p.nome }}</h3>
                     <div class="product-colors" aria-label="Cores variadas">Cores variadas</div>
                     {% if p.eh_conjunto and conjuntos_relacionados.get(p.id) %}<div class="product-set-note">Disponível avulso ou em conjunto completo</div>{% endif %}
-                    <div class="product-price">A partir de R$ {{ "%.2f"|format(p.preco) | replace('.', ',') }} <span style="font-size: 10px; color: #777; font-weight: 400;">(Atacado)</span></div>
+                    <div class="product-price{% if oferta and oferta.desconto %} has-discount{% endif %}">
+                        {% if oferta and oferta.desconto %}<del>R$ {{ "%.2f"|format(oferta.preco_original) | replace('.', ',') }}</del><strong>A partir de R$ {{ "%.2f"|format(oferta.preco) | replace('.', ',') }}</strong>{% else %}A partir de R$ {{ "%.2f"|format(p.preco) | replace('.', ',') }}{% endif %}
+                        <span>(Atacado)</span>
+                    </div>
 
-                    <button class="btn-add-minimal" onclick='abrirModalGrade({{ p.id }}, {{ p.nome|tojson }}, {{ p.variantes_config|tojson }}, {{ url_for("static", filename=p.imagem_url)|tojson }}, {{ "true" if p.eh_conjunto else "false" }}, {{ conjuntos_relacionados.get(p.id, none)|tojson }})'>
+                    <button class="btn-add-minimal" onclick='abrirModalGrade({{ p.id }}, {{ p.nome|tojson }}, {{ oferta.variantes|tojson if oferta and oferta.desconto else p.variantes_config|tojson }}, {{ url_for("static", filename=p.imagem_url)|tojson }}, {{ "true" if p.eh_conjunto else "false" }}, {{ conjuntos_relacionados.get(p.id, none)|tojson }})'>
                         Escolher tamanhos
                     </button>
                 </div>

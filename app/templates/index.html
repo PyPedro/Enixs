@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=28">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=30">
 </head>
 <body>
 
@@ -64,10 +64,12 @@
     </header>
 
     <!-- Banner Principal -->
-    <section id="inicio" class="hero-section home-hero-section" aria-labelledby="home-hero-title" aria-roledescription="carrossel" aria-label="Campanhas Enixs Jeans">
+    <div id="homeHeroModal" class="home-hero-modal" hidden>
+    <section id="inicio" class="hero-section home-hero-section" role="dialog" aria-modal="true" aria-labelledby="home-hero-title" aria-roledescription="carrossel" aria-label="Campanhas Enixs Jeans">
+        <button type="button" class="home-hero-close" aria-label="Fechar destaque">×</button>
         <div class="home-hero-slides" aria-live="off">
             <div class="home-hero-slide is-active" role="img" aria-label="Campanha principal Enixs Jeans">
-                <img class="home-hero-image" src="{{ url_for('static', filename=imagens_site.banner_hero) }}" alt="" fetchpriority="high">
+                <img class="home-hero-image" src="{{ url_for('static', filename=imagens_site.banner_hero) }}" alt="" loading="eager" fetchpriority="high" decoding="async">
             </div>
             <div class="home-hero-slide" role="img" aria-label="Campanha da coleção casual" aria-hidden="true">
                 <img class="home-hero-image" src="{{ url_for('static', filename=imagens_site.banner_lounge) }}" alt="">
@@ -95,6 +97,7 @@
             </button>
         </div>
     </section>
+    </div>
 
     {% if promocoes %}
     <section class="promotion-section" id="ofertas" aria-labelledby="promotion-title">
@@ -104,33 +107,46 @@
                 <h2 id="promotion-title">Vitrine Promoção</h2>
             </div>
             <p>Peças selecionadas com valores especiais para o seu estoque.</p>
+            <div class="promotion-arrows" aria-label="Controles das promoções">
+                <button type="button" class="promotion-arrow promotion-prev" aria-label="Promoções anteriores">‹</button>
+                <button type="button" class="promotion-arrow promotion-next" aria-label="Próximas promoções">›</button>
+            </div>
         </div>
-        <div class="promotion-grid">
-            {% for oferta in promocoes %}
-            {% set p = oferta.produto %}
-            <article class="promotion-card">
-                <div class="promotion-image">
-                    <img src="{{ url_for('static', filename=imagem_variacao(p.imagem_url, 'gallery')) }}" alt="{{ p.nome }}" loading="lazy" decoding="async">
-                    {% if oferta.desconto %}
-                    <span class="promotion-badge">{{ (((oferta.preco_original - oferta.preco) / oferta.preco_original) * 100)|round|int }}% OFF</span>
-                    {% else %}
-                    <span class="promotion-badge">Promoção</span>
-                    {% endif %}
+        <div class="promotion-viewport" aria-label="Produtos em promoção">
+            <div class="promotion-track">
+                {% for repeticao in range(2) %}
+                <div class="promotion-group"{% if repeticao %} aria-hidden="true" inert{% endif %}>
+                    {% for oferta in promocoes %}
+                    {% set p = oferta.produto %}
+                    <article class="promotion-card{{ ' promotion-card-copy' if repeticao else '' }}">
+                        <div class="promotion-image">
+                            <img src="{{ url_for('static', filename=imagem_variacao(p.imagem_url, 'gallery')) }}" alt="{{ p.nome }}" loading="lazy" decoding="async">
+                            {% if oferta.desconto %}
+                            <span class="promotion-badge">-{{ oferta.desconto_percentual }}%</span>
+                            {% else %}
+                            <span class="promotion-badge">Promoção</span>
+                            {% endif %}
+                        </div>
+                        <div class="promotion-info">
+                            <span class="product-brand">ENIXS JEANS</span>
+                            <h3 class="product-name">{{ p.nome }}</h3>
+                            <div class="promotion-price">
+                                {% if oferta.desconto %}<del>R$ {{ "%.2f"|format(oferta.preco_original) | replace('.', ',') }}</del>{% endif %}
+                                <strong>R$ {{ "%.2f"|format(oferta.preco) | replace('.', ',') }}</strong>
+                                <span>(Atacado)</span>
+                            </div>
+                            <button class="btn-add-minimal" onclick='abrirModalGrade({{ p.id }}, {{ p.nome|tojson }}, {{ oferta.variantes|tojson }}, {{ url_for("static", filename=p.imagem_url)|tojson }}, {{ "true" if p.eh_conjunto else "false" }}, {{ conjuntos_relacionados.get(p.id, none)|tojson }})'>
+                                Aproveitar oferta
+                            </button>
+                        </div>
+                    </article>
+                    {% endfor %}
                 </div>
-                <div class="promotion-info">
-                    <span class="product-brand">ENIXS JEANS</span>
-                    <h3 class="product-name">{{ p.nome }}</h3>
-                    <div class="promotion-price">
-                        {% if oferta.desconto %}<del>R$ {{ "%.2f"|format(oferta.preco_original) | replace('.', ',') }}</del>{% endif %}
-                        <strong>R$ {{ "%.2f"|format(oferta.preco) | replace('.', ',') }}</strong>
-                        <span>(Atacado)</span>
-                    </div>
-                    <button class="btn-add-minimal" onclick='abrirModalGrade({{ p.id }}, {{ p.nome|tojson }}, {{ oferta.variantes|tojson }}, {{ url_for("static", filename=p.imagem_url)|tojson }}, {{ "true" if p.eh_conjunto else "false" }}, {{ conjuntos_relacionados.get(p.id, none)|tojson }})'>
-                        Aproveitar oferta
-                    </button>
-                </div>
-            </article>
-            {% endfor %}
+                {% endfor %}
+            </div>
+        </div>
+        <div class="promotion-more">
+            <a class="promotion-more-link" href="{{ url_for('main.index', promocao=1, categoria=categoria_atual) }}#loja">VER MAIS PRODUTOS</a>
         </div>
     </section>
     {% endif %}
@@ -160,7 +176,7 @@
             {% for p in produtos.items %}
             {% set oferta = ofertas_por_id.get(p.id) %}
             <div class="product-card">
-                {% if oferta and oferta.desconto %}<span class="product-promotion-badge">{{ (((oferta.preco_original - oferta.preco) / oferta.preco_original) * 100)|round|int }}% OFF</span>{% endif %}
+                {% if oferta and oferta.desconto %}<span class="product-promotion-badge">-{{ oferta.desconto_percentual }}%</span>{% endif %}
                 <div class="product-img-wrapper product-gallery">
                     <img class="product-main-image" src="{{ url_for('static', filename=imagem_variacao(p.imagem_url, 'gallery')) }}" data-full-src="{{ url_for('static', filename=p.imagem_url) }}" alt="{{ p.nome }}" role="button" tabindex="0" aria-label="Ampliar foto de {{ p.nome }}" onclick="abrirImagemProduto(this)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); abrirImagemProduto(this); }" loading="lazy" decoding="async">
                     {% if p.imagens %}
@@ -185,9 +201,9 @@
                     <h3 class="product-name">{{ p.nome }}</h3>
                     <div class="product-colors" aria-label="Cores variadas">Cores variadas</div>
                     {% if p.eh_conjunto and conjuntos_relacionados.get(p.id) %}<div class="product-set-note">Disponível avulso ou em conjunto completo</div>{% endif %}
-                    <div class="product-price">
-                        {% if oferta and oferta.desconto %}<del>R$ {{ "%.2f"|format(oferta.preco_original) | replace('.', ',') }}</del>{% endif %}
-                        A partir de R$ {{ "%.2f"|format(oferta.preco if oferta and oferta.desconto else p.preco) | replace('.', ',') }} <span style="font-size: 10px; color: #777; font-weight: 400;">(Atacado)</span>
+                    <div class="product-price{% if oferta and oferta.desconto %} has-discount{% endif %}">
+                        {% if oferta and oferta.desconto %}<del>R$ {{ "%.2f"|format(oferta.preco_original) | replace('.', ',') }}</del><strong>A partir de R$ {{ "%.2f"|format(oferta.preco) | replace('.', ',') }}</strong>{% else %}A partir de R$ {{ "%.2f"|format(p.preco) | replace('.', ',') }}{% endif %}
+                        <span>(Atacado)</span>
                     </div>
                     
                     <button class="btn-add-minimal" onclick='abrirModalGrade({{ p.id }}, {{ p.nome|tojson }}, {{ oferta.variantes|tojson if oferta and oferta.desconto else p.variantes_config|tojson }}, {{ url_for("static", filename=p.imagem_url)|tojson }}, {{ "true" if p.eh_conjunto else "false" }}, {{ conjuntos_relacionados.get(p.id, none)|tojson }})'>
@@ -383,6 +399,7 @@
         const usuarioLogado = {{ 'true' if usuario_logado else 'false' }};
     </script>
     <script src="{{ url_for('static', filename='script.js') }}?v=17"></script>
-    <script src="{{ url_for('static', filename='hero-slider.js') }}?v=1" defer></script>
+    <script src="{{ url_for('static', filename='hero-slider.js') }}?v=2" defer></script>
+    <script src="{{ url_for('static', filename='promotion-carousel.js') }}?v=1" defer></script>
 </body>
 </html>

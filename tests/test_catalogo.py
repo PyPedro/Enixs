@@ -36,7 +36,26 @@ def test_homepage_hero_destaca_atacado_e_cadastro_lojista(monkeypatch):
     assert "alternarAbaAuth('cadastro')" in html
     assert 'Cadastrar como Lojista' in html
     assert 'hero-slider.js' in html
+    assert 'id="homeHeroModal" class="home-hero-modal" hidden' in html
+    assert 'aria-modal="true"' in html
+    assert 'aria-label="Fechar destaque"' in html
+    assert 'loading="eager" fetchpriority="high"' in html
     assert 'Vitrine Promoção' not in html
+
+
+def test_hero_modal_fecha_com_backdrop_esc_e_guarda_estado_da_sessao(monkeypatch):
+    monkeypatch.setenv('DATABASE_URL', 'sqlite://')
+    app = create_app()
+
+    with app.test_client() as client:
+        resposta = client.get('/static/hero-slider.js')
+
+    script = resposta.get_data(as_text=True)
+    assert resposta.status_code == 200
+    assert "sessionStorage.getItem(storageKey)" in script
+    assert "event.key === 'Escape'" in script
+    assert 'event.target === modal' in script
+    assert "document.body.classList.remove('hero-modal-open')" in script
 
 
 def test_homepage_exibe_oferta_com_preco_promocional_e_filtros_com_estoque(monkeypatch):
@@ -156,6 +175,36 @@ def test_catalogo_e_publico_e_ignora_estoque(monkeypatch):
         assert Visita.query.count() == 0
 
 
+def test_catalogo_aplica_desconto_no_preco_e_na_grade_de_compra(monkeypatch):
+    monkeypatch.setenv('DATABASE_URL', 'sqlite://')
+    app = create_app()
+
+    with app.app_context():
+        db.session.add(Produto(
+            codigo='CAT-PROMO-001',
+            nome='Blusa promocional',
+            preco=80,
+            etiqueta='NOVO',
+            imagem_url='img/produto.jpg',
+            em_promocao=True,
+            preco_promocional=55,
+            variantes='[{"cor":"Preto","tamanhos":[{"nome":"M","estoque":2,"preco":80}]}]',
+        ))
+        db.session.commit()
+
+    with app.test_client() as client:
+        resposta = client.get('/catalogo')
+        apenas_promocoes = client.get('/?promocao=1')
+
+    assert resposta.status_code == 200
+    html = resposta.get_data(as_text=True)
+    assert '<del>R$ 80,00</del><strong>A partir de R$ 55,00</strong>' in html
+    assert '>-31%</span>' in html
+    assert '"preco": 55' in html
+    assert apenas_promocoes.status_code == 200
+    assert 'Blusa promocional' in apenas_promocoes.get_data(as_text=True)
+
+
 def test_script_do_catalogo_usa_carrinho_local_e_checkout_whatsapp(monkeypatch):
     monkeypatch.setenv('DATABASE_URL', 'sqlite://')
     app = create_app()
@@ -174,3 +223,112 @@ def test_script_do_catalogo_usa_carrinho_local_e_checkout_whatsapp(monkeypatch):
     assert 'window.alert' not in script
     assert 'if (total < 500)' in script
     assert 'confirmarEnvioPedido' in script
+
+
+def test_admin_desconto_em_lote_valida_todos_antes_de_alterar(monkeypatch):
+    monkeypatch.setenv('DATABASE_URL', 'sqlite://')
+    app = create_app()
+
+    with app.app_context():
+        produtos = [
+            Produto(
+                codigo='LOTE-001',
+                nome='Produto válido',
+                preco=100,
+                etiqueta='NOVO',
+                imagem_url='img/produto.jpg',
+                variantes='[{"cor":"Preto","tamanhos":[{"nome":"M","estoque":1,"preco":100}]}]',
+            ),
+            Produto(
+                codigo='LOTE-002',
+                nome='Produto sem preço',
+                preco=0,
+                etiqueta='NOVO',
+                imagem_url='img/produto.jpg',
+                variantes='[{"cor":"Preto","tamanhos":[{"nome":"M","estoque":1,"preco":0}]}]',
+            ),
+        ]
+        db.session.add_all(produtos)
+        db.session.commit()
+        ids = [produto.id for produto in produtos]
+
+    with app.test_client() as client:
+        with client.session_transaction() as sessao:
+            sessao['admin_logado'] = True
+        resposta = client.post('/api/admin/produtos/desconto-lote', json={
+            'ids': ids,
+            'acao': 'aplicar',
+            'tipo': 'percentual',
+            'valor': 20,
+        })
+
+    assert resposta.status_code == 400
+    with app.app_context():
+        assert all(not produto.em_promocao and produto.preco_promocional is None for produto in Produto.query.order_by(Produto.id))
+
+    with app.test_client() as client:
+        with client.session_transaction() as sessao:
+            sessao['admin_logado'] = True
+        aplicar = client.post('/api/admin/produtos/desconto-lote', json={
+            'ids': [ids[0]],
+            'acao': 'aplicar',
+            'tipo': 'percentual',
+            'valor': 20,
+        })
+        assert aplicar.status_code == 200 and aplicar.get_json()['sucesso'] is True
+        with app.app_context():
+            produto_aplicado = db.session.get(Produto, ids[0])
+            assert produto_aplicado.em_promocao is True
+            assert produto_aplicado.preco_promocional == 80
+        remover = client.post('/api/admin/produtos/desconto-lote', json={
+            'ids': [ids[0]],
+            'acao': 'remover',
+        })
+
+    assert remover.status_code == 200 and remover.get_json()['sucesso'] is True
+    with app.app_context():
+        produto = db.session.get(Produto, ids[0])
+        assert produto.em_promocao is False
+        assert produto.preco_promocional is None
+
+
+def test_admin_altera_promocoes_por_referencia_e_estoque_zero_em_lote(monkeypatch):
+    monkeypatch.setenv('DATABASE_URL', 'sqlite://')
+    app = create_app()
+
+    with app.app_context():
+        produto = Produto(
+            codigo='ESTOQUE-001',
+            nome='Produto sem estoque',
+            preco=80,
+            etiqueta='NOVO',
+            imagem_url='img/produto.jpg',
+            variantes='[{"cor":"Preto","tamanhos":[{"nome":"M","estoque":0,"preco":80}]}]',
+        )
+        db.session.add(produto)
+        db.session.commit()
+        produto_id = produto.id
+
+    with app.test_client() as client:
+        with client.session_transaction() as sessao:
+            sessao['admin_logado'] = True
+        adicionar = client.post('/api/admin/produtos/promocao', json={
+            'referencia': 'estoque-001',
+            'acao': 'adicionar',
+        })
+        remover = client.post('/api/admin/produtos/promocao', json={
+            'id': produto_id,
+            'acao': 'remover',
+        })
+        inativar = client.post('/api/admin/produtos/estoque-zero', json={'acao': 'inativar'})
+        ativar = client.post('/api/admin/produtos/estoque-zero', json={'acao': 'ativar'})
+
+    assert adicionar.status_code == 200 and adicionar.get_json()['sucesso'] is True
+    assert remover.status_code == 200 and remover.get_json()['sucesso'] is True
+    assert inativar.get_json()['afetados'] == 1
+    assert ativar.get_json()['afetados'] == 1
+    with app.app_context():
+        produto = db.session.get(Produto, produto_id)
+        assert produto.em_promocao is False
+        assert produto.preco_promocional is None
+        assert produto.ativo is True

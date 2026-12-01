@@ -40,6 +40,7 @@ class Produto(db.Model):
     imagem_url = db.Column(db.String(200), nullable=False)
     em_promocao = db.Column(Boolean, default=False, nullable=False)
     preco_promocional = db.Column(db.Float, nullable=True)
+    ativo = db.Column(Boolean, default=True, nullable=False)
     
     estoque_p = db.Column(db.Integer, default=0, nullable=False)
     estoque_m = db.Column(db.Integer, default=0, nullable=False)

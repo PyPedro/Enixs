@@ -287,6 +287,42 @@ def garantir_imagens_site():
 def preco_tamanho(produto, tamanho):
     return getattr(produto, f'preco_{tamanho.lower()}', None) or produto.preco
 
+
+def oferta_do_produto(produto):
+    variantes = variantes_do_produto(produto)
+    precos_originais = [
+        float(tamanho.get('preco') or produto.preco)
+        for variante in variantes
+        for tamanho in variante.get('tamanhos', [])
+    ]
+    preco_original = min(precos_originais, default=float(produto.preco))
+    preco_promocional = produto.preco_promocional
+    desconto = bool(
+        produto.em_promocao
+        and preco_promocional is not None
+        and preco_promocional < preco_original
+    )
+    if desconto:
+        variantes = [
+            {
+                **variante,
+                'tamanhos': [
+                    {**tamanho, 'preco': preco_promocional}
+                    for tamanho in variante.get('tamanhos', [])
+                ],
+            }
+            for variante in variantes
+        ]
+    return {
+        'produto': produto,
+        'variantes': variantes_com_cor_hex(variantes),
+        'preco_original': preco_original,
+        'preco': preco_promocional if desconto else preco_original,
+        'desconto': desconto,
+        'desconto_percentual': round((1 - (preco_promocional / preco_original)) * 100) if desconto and preco_original > 0 else 0,
+    }
+
+
 def grade_do_produto(produto):
     return produto.grade_config
 
@@ -362,10 +398,16 @@ def index():
     imagens_site = {imagem.chave: imagem.imagem_url for imagem in ImagemSite.query.all()}
 
     categoria = request.args.get('categoria', '').strip().casefold()
-    todos_produtos = Produto.query.order_by(Produto.nome.asc()).all()
+    todos_produtos = Produto.query.filter_by(ativo=True).order_by(Produto.nome.asc()).all()
     produtos = todos_produtos
     if categoria:
         produtos = filtrar_por_categoria(produtos, categoria)
+    somente_promocoes = request.args.get('promocao') == '1'
+    if somente_promocoes:
+        produtos = [
+            produto for produto in produtos
+            if produto.em_promocao and estoque_total(produto) > 0
+        ]
 
     agrupados = {}
     for produto in produtos:
@@ -415,32 +457,7 @@ def index():
     for produto in todos_produtos:
         if not produto.em_promocao:
             continue
-        variantes = variantes_do_produto(produto)
-        precos_originais = [
-            float(tamanho.get('preco') or produto.preco)
-            for variante in variantes
-            for tamanho in variante.get('tamanhos', [])
-        ]
-        preco_original = min(precos_originais, default=float(produto.preco))
-        preco_promocional = produto.preco_promocional
-        if preco_promocional is not None and preco_promocional < preco_original:
-            variantes = [
-                {
-                    **variante,
-                    'tamanhos': [
-                        {**tamanho, 'preco': preco_promocional}
-                        for tamanho in variante.get('tamanhos', [])
-                    ],
-                }
-                for variante in variantes
-            ]
-        oferta = {
-            'produto': produto,
-            'variantes': variantes_com_cor_hex(variantes),
-            'preco_original': preco_original,
-            'preco': preco_promocional if preco_promocional is not None and preco_promocional < preco_original else preco_original,
-            'desconto': preco_promocional is not None and preco_promocional < preco_original,
-        }
+        oferta = oferta_do_produto(produto)
         ofertas_por_id[produto.id] = oferta
         if estoque_total(produto) > 0:
             promocoes.append(oferta)
@@ -480,17 +497,24 @@ def index():
                            nome_usuario=current_user.nome if current_user.is_authenticated else '',
                            conjuntos_relacionados=conjuntos_relacionados,
                            categoria_atual=categoria,
-                           categoria_titulo=next((nome for slug, nome in CATEGORIAS if slug == categoria), 'Os essenciais'),
+                           categoria_titulo='Todos em promoção' if somente_promocoes else next((nome for slug, nome in CATEGORIAS if slug == categoria), 'Os essenciais'),
                            categorias_disponiveis=categorias_disponiveis,
                            promocoes=promocoes,
-                           ofertas_por_id=ofertas_por_id)
+                           ofertas_por_id=ofertas_por_id,
+                           somente_promocoes=somente_promocoes)
 
 @main_bp.route('/catalogo')
 def catalogo():
     categoria = request.args.get('categoria', '').strip().casefold()
-    produtos = Produto.query.order_by(Produto.nome.asc()).all()
+    produtos = Produto.query.filter_by(ativo=True).order_by(Produto.nome.asc()).all()
     if categoria:
         produtos = filtrar_por_categoria(produtos, categoria)
+    somente_promocoes = request.args.get('promocao') == '1'
+    if somente_promocoes:
+        produtos = [
+            produto for produto in produtos
+            if produto.em_promocao and estoque_total(produto) > 0
+        ]
 
     agrupados = {}
     for produto in produtos:
@@ -509,10 +533,15 @@ def catalogo():
     produtos_paginados = produtos_ordenados[inicio:inicio + per_page]
     produtos_por_referencia = {
         str(produto.codigo or '').strip().casefold(): produto
-        for produto in Produto.query.all()
+        for produto in Produto.query.filter_by(ativo=True).all()
         if str(produto.codigo or '').strip()
     }
     conjuntos_relacionados = {}
+    ofertas_por_id = {
+        produto.id: oferta_do_produto(produto)
+        for produto in produtos_paginados
+        if produto.em_promocao
+    }
     for produto in produtos_paginados:
         if not produto.eh_conjunto or not produto.referencia_conjunto:
             continue
@@ -544,6 +573,9 @@ def catalogo():
         nome_usuario='',
         conjuntos_relacionados=conjuntos_relacionados,
         categoria_atual=categoria,
+        categoria_titulo='Todos em promoção' if somente_promocoes else 'Catálogo',
+        ofertas_por_id=ofertas_por_id,
+        somente_promocoes=somente_promocoes,
     )
 
 @main_bp.route('/api/cadastro', methods=['POST'])
@@ -896,11 +928,147 @@ def api_admin_produtos():
     return jsonify([{
         "id": p.id, "codigo": p.codigo, "nome": p.nome, "preco": p.preco,
         "em_promocao": p.em_promocao, "preco_promocional": p.preco_promocional,
+        "ativo": p.ativo,
         "precos": {tamanho: preco_tamanho(p, tamanho) for tamanho in ('P', 'M', 'G', 'GG')}, "grade": grade_do_produto(p), "cores": p.cores_config, "variantes": variantes_com_cor_hex(variantes_do_produto(p)), "imagem_url": p.imagem_url,
         "eh_conjunto": p.eh_conjunto, "referencia_conjunto": p.referencia_conjunto,
         "imagens": [{"id": imagem.id, "url": imagem.imagem_url} for imagem in p.imagens],
         "p": p.estoque_p, "m": p.estoque_m, "g": p.estoque_g, "gg": p.estoque_gg
     } for p in produtos])
+
+
+@main_bp.route('/api/admin/produtos/estoque-zero', methods=['POST'])
+def api_admin_produtos_estoque_zero():
+    if not session.get('admin_logado'):
+        return jsonify({"sucesso": False, "mensagem": "Não autorizado."}), 401
+
+    dados = request.get_json(silent=True) or {}
+    acao = dados.get('acao')
+    if acao not in {'inativar', 'ativar'}:
+        return jsonify({"sucesso": False, "mensagem": "Ação de estoque zerado inválida."}), 400
+
+    produtos = Produto.query.all()
+    afetados = [
+        produto for produto in produtos
+        if estoque_total(produto) == 0
+        and produto.ativo is (acao == 'inativar')
+    ]
+    try:
+        for produto in afetados:
+            produto.ativo = acao == 'ativar'
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception('Não foi possível atualizar o estado dos produtos com estoque zerado.')
+        return jsonify({"sucesso": False, "mensagem": "Não foi possível atualizar os produtos com estoque zerado."}), 500
+
+    verbo = 'inativados' if acao == 'inativar' else 'ativados'
+    return jsonify({
+        "sucesso": True,
+        "afetados": len(afetados),
+        "mensagem": f"{len(afetados)} produto(s) {verbo} com sucesso." if afetados else "Nenhum produto precisava ser atualizado.",
+    })
+
+
+@main_bp.route('/api/admin/produtos/desconto-lote', methods=['POST'])
+def api_admin_produtos_desconto_lote():
+    if not session.get('admin_logado'):
+        return jsonify({"sucesso": False, "mensagem": "Não autorizado."}), 401
+
+    dados = request.get_json(silent=True) or {}
+    ids = dados.get('ids')
+    acao = dados.get('acao')
+    if not isinstance(ids, list) or not ids:
+        return jsonify({"sucesso": False, "mensagem": "Selecione ao menos um produto."}), 400
+    try:
+        ids = list(dict.fromkeys(int(produto_id) for produto_id in ids))
+    except (TypeError, ValueError):
+        return jsonify({"sucesso": False, "mensagem": "A seleção de produtos é inválida."}), 400
+
+    produtos = Produto.query.filter(Produto.id.in_(ids)).all()
+    if len(produtos) != len(ids):
+        return jsonify({"sucesso": False, "mensagem": "Um ou mais produtos não foram encontrados."}), 404
+
+    if acao == 'remover':
+        for produto in produtos:
+            produto.em_promocao = False
+            produto.preco_promocional = None
+    elif acao == 'aplicar':
+        tipo = dados.get('tipo')
+        try:
+            valor = float(dados.get('valor'))
+        except (TypeError, ValueError):
+            return jsonify({"sucesso": False, "mensagem": "Informe um desconto válido."}), 400
+        if not math.isfinite(valor) or valor <= 0 or tipo not in {'percentual', 'valor'}:
+            return jsonify({"sucesso": False, "mensagem": "Informe um desconto positivo em percentual ou reais."}), 400
+        alteracoes = []
+        for produto in produtos:
+            preco_original = oferta_do_produto(produto)['preco_original']
+            desconto = preco_original * valor / 100 if tipo == 'percentual' else valor
+            preco_promocional = round(preco_original - desconto, 2)
+            if preco_original <= 0 or preco_promocional <= 0 or preco_promocional >= preco_original:
+                return jsonify({
+                    "sucesso": False,
+                    "mensagem": f"O desconto não pode zerar o preço de {produto.nome}.",
+                }), 400
+            alteracoes.append((produto, preco_promocional))
+        for produto, preco_promocional in alteracoes:
+            produto.em_promocao = True
+            produto.preco_promocional = preco_promocional
+    else:
+        return jsonify({"sucesso": False, "mensagem": "Ação de desconto inválida."}), 400
+
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception('Não foi possível aplicar a alteração de promoção em lote.')
+        return jsonify({"sucesso": False, "mensagem": "Não foi possível salvar as alterações de promoção."}), 500
+
+    return jsonify({
+        "sucesso": True,
+        "afetados": len(produtos),
+        "mensagem": f"Desconto atualizado para {len(produtos)} produto(s).",
+    })
+
+
+@main_bp.route('/api/admin/produtos/promocao', methods=['POST'])
+def api_admin_produtos_promocao():
+    if not session.get('admin_logado'):
+        return jsonify({"sucesso": False, "mensagem": "Não autorizado."}), 401
+
+    dados = request.get_json(silent=True) or {}
+    acao = dados.get('acao', 'adicionar')
+    referencia = str(dados.get('referencia') or '').strip()
+    produto_id = dados.get('id')
+    if not referencia and produto_id is None:
+        return jsonify({"sucesso": False, "mensagem": "Informe a referência do produto."}), 400
+    produto = Produto.query.get(produto_id) if produto_id is not None else Produto.query.filter(
+        db.func.lower(db.func.trim(Produto.codigo)) == referencia.casefold()
+    ).first()
+    if not produto:
+        return jsonify({"sucesso": False, "mensagem": "Nenhum produto encontrado com essa referência."}), 404
+    if acao == 'remover':
+        if not produto.em_promocao:
+            return jsonify({"sucesso": False, "mensagem": "Este produto não está em promoção."}), 409
+        produto.em_promocao = False
+        produto.preco_promocional = None
+        mensagem = f"{produto.codigo} removido da promoção."
+    elif acao == 'adicionar':
+        if produto.em_promocao:
+            return jsonify({"sucesso": False, "mensagem": "Este produto já está em promoção."}), 409
+        produto.em_promocao = True
+        mensagem = f"{produto.codigo} adicionado à promoção."
+    else:
+        return jsonify({"sucesso": False, "mensagem": "Ação de promoção inválida."}), 400
+
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception('Não foi possível atualizar o produto na promoção.')
+        return jsonify({"sucesso": False, "mensagem": "Não foi possível atualizar o produto na promoção."}), 500
+    return jsonify({"sucesso": True, "mensagem": mensagem})
+
 
 @main_bp.route('/api/admin/importar-estoque', methods=['POST'])
 def api_admin_importar_estoque():
