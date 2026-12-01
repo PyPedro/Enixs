@@ -584,45 +584,46 @@ body.hero-modal-open { overflow: hidden; }
 }
 
 /* Modal e Grade de Tamanhos */
-.size-grid { 
-    display: flex; 
-    flex-direction: column; 
-    gap: 10px; 
-    margin: 20px 0; 
-}
-.size-row { 
-    display: flex; 
-    justify-content: space-between; 
-    align-items: center; 
-    padding: 10px; 
-    border: 1px solid var(--border-color); 
-    border-radius: 6px; 
-}
-.size-label { 
-    font-weight: 800; 
-    color: var(--brand-purple); 
-    width: 30px; 
-    font-size: 14px; 
-}
-.size-stock { 
-    font-size: 11px; 
-    color: var(--text-muted); 
-    flex-grow: 1; 
-    text-align: left; 
-    padding-left: 10px; 
-}
-.size-input { 
-    width: 60px; 
-    padding: 6px; 
-    text-align: center; 
-    border: 1px solid #cbd5e1; 
-    border-radius: 4px; 
-    font-weight: 600; 
-    outline: none; 
-}
-.size-input:focus { 
-    border-color: var(--brand-purple); 
-}
+.grade-modal { position: fixed; inset: 0; z-index: 10005; display: none; align-items: center; justify-content: center; padding: 12px; background: rgba(0, 0, 0, .6); backdrop-filter: blur(3px); }
+.grade-modal-panel { display: flex; flex-direction: column; width: min(100%, 520px); height: min(760px, calc(100vh - 24px)); height: min(760px, calc(100dvh - 24px)); min-height: 0; overflow: hidden; border-radius: 14px; background: #fff; box-shadow: 0 16px 40px rgba(0, 0, 0, .24); }
+.grade-modal-header { display: flex; flex: 0 0 auto; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 18px 18px 14px; border-bottom: 1px solid var(--border-color); background: #fff; }
+.grade-modal-header > div { min-width: 0; }
+.grade-modal-eyebrow { margin: 0 0 4px; color: var(--text-muted); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.grade-modal-header h3 { overflow: hidden; margin: 0; color: var(--text-main); font-size: 18px; font-weight: 800; line-height: 1.25; text-overflow: ellipsis; }
+.grade-unit-price { margin: 5px 0 0; color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.grade-modal-close { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border: 1px solid var(--border-color); border-radius: 50%; background: #fff; color: var(--text-main); font-size: 25px; line-height: 1; cursor: pointer; }
+.grade-modal-close:hover { background: #f5f2ed; }
+.grade-modal-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px; }
+.grade-modal-scroll .product-color-choices { margin-bottom: 10px; }
+.grade-quick-actions { display: flex; gap: 8px; margin: 0 0 14px; }
+.grade-quick-actions[hidden] { display: none; }
+.grade-quick-actions button { min-height: 40px; padding: 0 14px; border: 1px solid var(--border-color); border-radius: 999px; background: #fff; color: var(--text-main); font-size: 11px; font-weight: 700; cursor: pointer; }
+.grade-quick-actions button:hover { border-color: var(--text-main); background: #f5f2ed; }
+.size-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 4px; }
+.size-grid[hidden] { display: none; }
+.size-group-heading { grid-column: 1 / -1; margin: 5px 0 0; color: var(--text-muted); font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+.size-row { display: flex; min-width: 0; min-height: 68px; align-items: center; justify-content: space-between; gap: 7px; padding: 7px; border: 1px solid var(--border-color); border-radius: 9px; background: #fff; transition: background .15s, border-color .15s; }
+.size-row.has-quantity { border-color: var(--text-main); background: #f6f4f0; }
+.size-row-label { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.size-row-letter { color: var(--text-main); font-size: 15px; font-weight: 800; line-height: 1.1; }
+.size-row-meta { overflow: hidden; color: var(--text-muted); font-size: 10px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.size-stepper { display: flex; flex: 0 0 auto; align-items: center; gap: 2px; }
+.size-stepper button { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid var(--border-color); border-radius: 8px; background: #fff; color: var(--text-main); font-size: 20px; line-height: 1; cursor: pointer; }
+.size-stepper button:hover:not(:disabled) { border-color: var(--text-main); background: #f5f2ed; }
+.size-stepper button:disabled { opacity: .4; cursor: not-allowed; }
+.size-input { width: 36px; height: 40px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--text-main); font-size: 15px; font-weight: 800; text-align: center; outline: none; appearance: textfield; }
+.size-input::-webkit-inner-spin-button, .size-input::-webkit-outer-spin-button { margin: 0; appearance: none; }
+.size-input:focus { background: #fff; outline: 1px solid var(--text-main); }
+.size-input:disabled { color: var(--text-muted); }
+.grade-modal-footer { display: grid; flex: 0 0 auto; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 18px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border-color); background: #fff; }
+.grade-selection-summary { margin: 0; color: var(--text-main); font-size: 13px; font-weight: 800; line-height: 1.35; }
+.grade-modal-footer #gradeConfirmButton { min-width: 155px; min-height: 48px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--brand-purple); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .3px; cursor: pointer; }
+.grade-modal-footer #gradeConfirmButton:disabled { background: #b7b3ad; cursor: not-allowed; }
+.grade-modal-footer #gradeConfirmButton:not(:disabled):hover { background: var(--brand-purple-dark); }
+.grade-modal-scroll #productPurchaseModes { flex-wrap: wrap; }
+.grade-modal-scroll #productPurchaseModes .btn-add-minimal { margin: 0; }
+.grade-modal-scroll #bundlePurchasePanel .form-control { min-height: 44px; }
+.grade-modal-scroll #bundlePurchasePanel[hidden] { display: none; }
 .variant-builder { margin-top: 18px !important; }
 .builder-heading { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
 .builder-heading label { margin: 0 !important; font-size: 12px !important; }
@@ -1066,6 +1067,19 @@ footer p { color: #bcb7ae !important; }
 }
 
 @media (max-width: 480px) {
+    .grade-modal { padding: 0; }
+    .grade-modal-panel { width: 100%; height: 100vh; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+    .grade-modal-header { padding: max(14px, env(safe-area-inset-top)) 14px 12px; }
+    .grade-modal-header h3 { font-size: 17px; }
+    .grade-modal-scroll { padding: 12px 12px 16px; }
+    .size-grid { gap: 7px; margin-top: 10px; }
+    .size-row { min-height: 64px; gap: 4px; padding: 6px; }
+    .size-stepper { gap: 1px; }
+    .size-stepper button { width: 40px; height: 42px; }
+    .size-input { width: 32px; }
+    .grade-modal-footer { gap: 8px; padding-right: 12px; padding-left: 12px; }
+    .grade-selection-summary { font-size: 12px; }
+    .grade-modal-footer #gradeConfirmButton { min-width: 146px; padding: 0 10px; font-size: 11px; }
     .home-hero-modal { padding: 10px; }
     .home-hero-section { width: 100%; aspect-ratio: 3 / 4; max-height: 88svh; border-radius: 10px; }
     .hero-actions { flex-direction: column; align-items: flex-start; }

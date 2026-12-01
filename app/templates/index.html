@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=32">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=34">
 </head>
 <body class="home-page">
 
@@ -381,13 +381,22 @@
     </div>
 
     <!-- Modal Grade de Tamanhos -->
-    <div id="gradeModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 10005; justify-content: center; align-items: center; backdrop-filter: blur(3px);">
-        <div style="background: #fff; padding: 25px; border-radius: 12px; max-width: 350px; width: 90%; box-shadow: 0 10px 25px rgba(0,0,0,0.2); position: relative;">
-            <button onclick="fecharModalGrade()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 16px; cursor: pointer;">✕</button>
-            <h3 style="font-size: 15px; font-weight: 800; color: var(--brand-purple); margin-bottom: 5px;">Escolha tamanho e quantidade</h3>
-            <p id="gradeNomeProduto" style="font-size: 12px; color: #666; margin-bottom: 20px; font-weight: 600; line-height: 1.4;"></p>
-            
+    <div id="gradeModal" class="grade-modal" role="dialog" aria-modal="true" aria-labelledby="gradeNomeProduto" onclick="if (event.target === this) fecharModalGrade()">
+        <section class="grade-modal-panel">
+            <header class="grade-modal-header">
+                <div>
+                    <p class="grade-modal-eyebrow">Escolha tamanho e quantidade</p>
+                    <h3 id="gradeNomeProduto"></h3>
+                    <p id="gradeUnitPrice" class="grade-unit-price"></p>
+                </div>
+                <button type="button" class="grade-modal-close" aria-label="Fechar seleção de tamanhos" onclick="fecharModalGrade()">×</button>
+            </header>
+            <div class="grade-modal-scroll">
             <div id="productColorChoices" class="product-color-choices"></div>
+            <div id="gradeQuickActions" class="grade-quick-actions">
+                <button type="button" onclick="adicionarUmEmTodos()">+1 em todos</button>
+                <button type="button" onclick="zerarQuantidadesGrade()">Zerar</button>
+            </div>
             <div id="productPurchaseModes" style="display: none; gap: 8px; margin: 0 0 14px;">
                 <button type="button" data-purchase-mode="individual" onclick="selecionarModoCompra('individual')" class="btn-add-minimal">Peça avulsa</button>
                 <button type="button" data-purchase-mode="conjunto" onclick="selecionarModoCompra('conjunto')" class="btn-add-minimal">Conjunto completo</button>
@@ -400,12 +409,15 @@
                 <label style="display: block; margin: 12px 0 5px; font-size: 11px; font-weight: 700;">Tamanho de <span id="bundleRelatedName"></span></label>
                 <select id="bundleRelatedSize" class="form-control" onchange="atualizarDisponibilidadeConjunto()"></select>
                 <label style="display: block; margin: 12px 0 5px; font-size: 11px; font-weight: 700;">Quantidade de conjuntos</label>
-                <input id="bundleQuantity" type="number" class="form-control" min="1" value="1">
+                <input id="bundleQuantity" type="number" class="form-control" min="1" value="1" oninput="atualizarDisponibilidadeConjunto()">
                 <p id="bundlePrice" style="margin: 10px 0 14px; color: #444; font-size: 12px; font-weight: 700;"></p>
             </div>
-
-            <button id="gradeConfirmButton" onclick="confirmarGrade()" style="width: 100%; padding: 12px; background: var(--brand-purple); color: #fff; border: none; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer;">ADICIONAR À SACOLA</button>
-        </div>
+            </div>
+            <footer class="grade-modal-footer">
+                <p id="gradeSelectionSummary" class="grade-selection-summary" aria-live="polite">0 peças • R$ 0,00</p>
+                <button id="gradeConfirmButton" type="button" onclick="confirmarGrade()" disabled>Adicionar ao pedido</button>
+            </footer>
+        </section>
     </div>
 
     <div id="productImageViewer" class="product-image-viewer" role="dialog" aria-modal="true" aria-label="Visualização da imagem do produto" aria-hidden="true" onclick="fecharVisualizadorProduto(event)">
@@ -419,7 +431,7 @@
     <script>
         const usuarioLogado = {{ 'true' if usuario_logado else 'false' }};
     </script>
-    <script src="{{ url_for('static', filename='script.js') }}?v=19"></script>
+    <script src="{{ url_for('static', filename='script.js') }}?v=21"></script>
     <script src="{{ url_for('static', filename='navigation.js') }}?v=1"></script>
     <script src="{{ url_for('static', filename='hero-slider.js') }}?v=2" defer></script>
     <script src="{{ url_for('static', filename='promotion-carousel.js') }}?v=1" defer></script>

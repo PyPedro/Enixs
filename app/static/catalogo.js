@@ -256,14 +256,21 @@ function toggleCarrinho() {
 }
 
 function tamanhosDisponiveis(produto) {
-    const ordem = ['P', 'M', 'G', 'GG', 'XG', 'XGG'];
+    const ordem = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG', 'XXG'];
     const nomes = new Set((produto.variantes || []).flatMap(variante =>
         (variante.tamanhos || []).map(tamanho => String(tamanho.nome || '').toUpperCase()).filter(Boolean)
     ));
     return Array.from(nomes).sort((a, b) => {
+        const numericoA = /^\d+(?:[.,]\d+)?$/.test(a);
+        const numericoB = /^\d+(?:[.,]\d+)?$/.test(b);
+        if (numericoA !== numericoB) return numericoA ? 1 : -1;
+        if (numericoA && numericoB) return Number(a.replace(',', '.')) - Number(b.replace(',', '.'));
         const posicaoA = ordem.indexOf(a);
         const posicaoB = ordem.indexOf(b);
-        return (posicaoA < 0 ? ordem.length : posicaoA) - (posicaoB < 0 ? ordem.length : posicaoB);
+        if (posicaoA !== posicaoB) {
+            return (posicaoA < 0 ? ordem.length : posicaoA) - (posicaoB < 0 ? ordem.length : posicaoB);
+        }
+        return a.localeCompare(b, 'pt-BR', { numeric: true, sensitivity: 'base' });
     });
 }
 
@@ -274,6 +281,22 @@ function opcoesDeTamanho(produto, tamanho) {
             cor: variante.cor ?? null,
             preco: Number(opcao.preco) || 0
         })));
+}
+
+function grupoDeTamanho(tamanho) {
+    if (/^\d+(?:[.,]\d+)?$/.test(tamanho)) return 'numeric';
+    if (/^[A-Z]+$/.test(tamanho)) return 'letter';
+    return 'other';
+}
+
+function precoMinimoPorTamanho(produto, tamanho) {
+    const precos = opcoesDeTamanho(produto, tamanho).map(opcao => opcao.preco);
+    return precos.length ? Math.min(...precos) : 0;
+}
+
+function precoMaximoPorTamanho(produto, tamanho) {
+    const precos = opcoesDeTamanho(produto, tamanho).map(opcao => opcao.preco);
+    return precos.length ? Math.max(...precos) : 0;
 }
 
 function faixaDePreco(produto, tamanho) {
@@ -306,15 +329,17 @@ function selecionarModoCompra(modo) {
     const compraEmConjunto = modo === 'conjunto' && produtoTemp.ehConjunto && produtoTemp.relacionado;
     document.getElementById('productGradeRows').hidden = Boolean(compraEmConjunto);
     document.getElementById('bundlePurchasePanel').hidden = !compraEmConjunto;
+    document.getElementById('gradeQuickActions').hidden = Boolean(compraEmConjunto);
     document.querySelectorAll('#productPurchaseModes [data-purchase-mode]').forEach(botao => {
         const selecionado = botao.dataset.purchaseMode === modo;
         botao.classList.toggle('active', selecionado);
         botao.setAttribute('aria-pressed', String(selecionado));
     });
     document.getElementById('gradeConfirmButton').textContent = compraEmConjunto
-        ? 'ADICIONAR CONJUNTO À SACOLA'
-        : 'ADICIONAR À SACOLA';
+        ? 'Adicionar conjunto ao pedido'
+        : 'Adicionar ao pedido';
     renderizarTamanhosProduto();
+    atualizarPrecoCabecalhoGrade();
     if (produtoTemp.relacionado) atualizarDisponibilidadeConjunto();
 }
 
@@ -334,26 +359,120 @@ function atualizarDisponibilidadeConjunto() {
     quantidade.removeAttribute('max');
     quantidade.disabled = false;
     quantidade.value = Math.max(1, Number(quantidade.value) || 1);
-    const precoPrincipal = Math.min(...opcoesDeTamanho(produtoTemp, tamanhoPrincipal).map(item => item.preco));
-    const precoRelacionado = Math.min(...opcoesDeTamanho(produtoTemp.relacionado, tamanhoRelacionado).map(item => item.preco));
+    const precoPrincipal = precoMinimoPorTamanho(produtoTemp, tamanhoPrincipal);
+    const precoRelacionado = precoMinimoPorTamanho(produtoTemp.relacionado, tamanhoRelacionado);
+    const precoMaximoPrincipal = precoMaximoPorTamanho(produtoTemp, tamanhoPrincipal);
+    const precoMaximoRelacionado = precoMaximoPorTamanho(produtoTemp.relacionado, tamanhoRelacionado);
+    const minimo = precoPrincipal + precoRelacionado;
+    const maximo = precoMaximoPrincipal + precoMaximoRelacionado;
     document.getElementById('bundlePrice').textContent =
-        `Conjunto a partir de ${formatarValor(precoPrincipal + precoRelacionado)} por par`;
+        minimo === maximo
+            ? `Conjunto: ${formatarValor(minimo)} por par`
+            : `Conjunto: ${formatarValor(minimo)} a ${formatarValor(maximo)} por par`;
+    atualizarResumoGrade();
 }
 
 function renderizarTamanhosProduto() {
     const tamanhos = tamanhosDisponiveis(produtoTemp);
-    document.getElementById('productGradeRows').innerHTML = tamanhos.map((tamanho, indice) => `
+    const temLetrasENumeros = tamanhos.some(tamanho => grupoDeTamanho(tamanho) === 'letter')
+        && tamanhos.some(tamanho => grupoDeTamanho(tamanho) === 'numeric');
+    let grupoAnterior = '';
+    document.getElementById('productGradeRows').innerHTML = tamanhos.map((tamanho, indice) => {
+        const grupo = grupoDeTamanho(tamanho);
+        const rotulosGrupo = { letter: 'Tamanhos por letra', numeric: 'Tamanhos numéricos', other: 'Outros tamanhos' };
+        const separador = temLetrasENumeros && grupo !== grupoAnterior
+            ? `<h4 class="size-group-heading">${rotulosGrupo[grupo]}</h4>`
+            : '';
+        grupoAnterior = grupo;
+        return `${separador}
         <div class="size-row">
             <div class="size-row-label">
                 <span class="size-row-letter">${escaparHtml(tamanho)}</span>
                 <span class="size-row-meta">${escaparHtml(faixaDePreco(produtoTemp, tamanho))}</span>
             </div>
-            <label class="size-chip">
-                <span>Qtd.</span>
-                <input type="number" id="inputGrade_${indice}" class="size-input" min="0" value="0">
-            </label>
+            <div class="size-stepper">
+                <button type="button" aria-label="Diminuir quantidade do tamanho ${escaparHtml(tamanho)}" onclick="alterarQuantidadeGrade(${indice}, -1)" disabled>−</button>
+                <input type="number" inputmode="numeric" pattern="[0-9]*" id="inputGrade_${indice}" class="size-input" min="0" data-preco="${precoMinimoPorTamanho(produtoTemp, tamanho)}" data-preco-max="${precoMaximoPorTamanho(produtoTemp, tamanho)}" value="0" oninput="atualizarResumoGrade()" onchange="normalizarQuantidadeGrade(this)" aria-label="Quantidade do tamanho ${escaparHtml(tamanho)}">
+                <button type="button" aria-label="Aumentar quantidade do tamanho ${escaparHtml(tamanho)}" onclick="alterarQuantidadeGrade(${indice}, 1)">+</button>
+            </div>
         </div>
-    `).join('');
+    `}).join('');
+    atualizarResumoGrade();
+}
+
+function atualizarPrecoCabecalhoGrade() {
+    const elemento = document.getElementById('gradeUnitPrice');
+    if (!elemento || !produtoTemp) return;
+    if (produtoTemp.modoCompra === 'conjunto' && produtoTemp.relacionado) {
+        elemento.textContent = 'Preço do conjunto varia conforme os tamanhos';
+        return;
+    }
+    const precos = (produtoTemp.variantes || []).flatMap(variante => (variante.tamanhos || [])
+        .map(tamanho => Number(tamanho.preco) || 0));
+    const precosUnicos = Array.from(new Set(precos.map(preco => preco.toFixed(2))));
+    elemento.textContent = precosUnicos.length === 1
+        ? `Preço unitário · ${formatarValor(Number(precosUnicos[0]))}`
+        : 'Preço varia conforme tamanho ou cor';
+}
+
+function atualizarResumoGrade() {
+    if (!produtoTemp) return;
+    let quantidadeTotal = 0;
+    let valorMinimo = 0;
+    let valorMaximo = 0;
+    if (produtoTemp.modoCompra === 'conjunto' && produtoTemp.ehConjunto && produtoTemp.relacionado) {
+        const quantidadeConjuntos = Math.max(0, Math.floor(Number(document.getElementById('bundleQuantity').value) || 0));
+        const precoPrincipal = precoMinimoPorTamanho(produtoTemp, document.getElementById('bundlePrimarySize').value);
+        const precoRelacionado = precoMinimoPorTamanho(produtoTemp.relacionado, document.getElementById('bundleRelatedSize').value);
+        const precoMaximoPrincipal = precoMaximoPorTamanho(produtoTemp, document.getElementById('bundlePrimarySize').value);
+        const precoMaximoRelacionado = precoMaximoPorTamanho(produtoTemp.relacionado, document.getElementById('bundleRelatedSize').value);
+        quantidadeTotal = quantidadeConjuntos * 2;
+        valorMinimo = quantidadeConjuntos * (precoPrincipal + precoRelacionado);
+        valorMaximo = quantidadeConjuntos * (precoMaximoPrincipal + precoMaximoRelacionado);
+    } else {
+        document.querySelectorAll('#productGradeRows .size-input').forEach(input => {
+            const quantidade = Math.max(0, Math.floor(Number(input.value) || 0));
+            const linha = input.closest('.size-row');
+            linha.classList.toggle('has-quantity', quantidade > 0);
+            const botoes = linha.querySelectorAll('.size-stepper button');
+            botoes[0].disabled = quantidade === 0;
+            quantidadeTotal += quantidade;
+            valorMinimo += quantidade * Number(input.dataset.preco || 0);
+            valorMaximo += quantidade * Number(input.dataset.precoMax || input.dataset.preco || 0);
+        });
+    }
+    const centavosMinimos = Math.round(valorMinimo * 100);
+    const centavosMaximos = Math.round(valorMaximo * 100);
+    const valorResumo = centavosMinimos === centavosMaximos
+        ? formatarValor(centavosMinimos / 100)
+        : `${formatarValor(centavosMinimos / 100)} a ${formatarValor(centavosMaximos / 100)}`;
+    document.getElementById('gradeSelectionSummary').textContent =
+        `${quantidadeTotal} ${quantidadeTotal === 1 ? 'peça' : 'peças'} • ${valorResumo}`;
+    document.getElementById('gradeConfirmButton').disabled = quantidadeTotal === 0;
+}
+
+function normalizarQuantidadeGrade(input) {
+    input.value = String(Math.max(0, Math.floor(Number(input.value) || 0)));
+    atualizarResumoGrade();
+}
+
+function alterarQuantidadeGrade(indice, delta) {
+    const input = document.getElementById(`inputGrade_${indice}`);
+    if (!input) return;
+    input.value = String(Math.max(0, Math.floor(Number(input.value) || 0) + delta));
+    atualizarResumoGrade();
+}
+
+function adicionarUmEmTodos() {
+    document.querySelectorAll('#productGradeRows .size-input').forEach(input => {
+        input.value = String(Math.max(0, Number(input.value) || 0) + 1);
+    });
+    atualizarResumoGrade();
+}
+
+function zerarQuantidadesGrade() {
+    document.querySelectorAll('#productGradeRows .size-input').forEach(input => { input.value = '0'; });
+    atualizarResumoGrade();
 }
 
 function fecharModalGrade() {
@@ -388,7 +507,7 @@ function criarItens(produto, tamanho, quantidade) {
 }
 
 function confirmarGrade() {
-    if (!produtoTemp) return;
+    if (!produtoTemp || document.getElementById('gradeConfirmButton').disabled) return;
     let novosItens = [];
     if (produtoTemp.modoCompra === 'conjunto' && produtoTemp.ehConjunto && produtoTemp.relacionado) {
         const tamanhoPrincipal = document.getElementById('bundlePrimarySize').value;
@@ -649,7 +768,10 @@ document.getElementById('cartItems')?.addEventListener('click', evento => {
 });
 
 document.addEventListener('keydown', evento => {
-    if (evento.key === 'Escape') fecharModalCheckout();
+    if (evento.key === 'Escape') {
+        if (document.getElementById('gradeModal')?.style.display === 'flex') fecharModalGrade();
+        fecharModalCheckout();
+    }
     const modal = document.getElementById('productImageViewer');
     if (modal && modal.getAttribute('aria-hidden') !== 'true') {
         if (evento.key === 'Escape') fecharVisualizadorProduto();
