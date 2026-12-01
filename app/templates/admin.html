@@ -78,6 +78,8 @@
         .kanban-card.ABANDONADO { border-left-color: var(--text-muted); opacity: 0.8; }
         
         .k-card-title { font-size: 13px; font-weight: 700; color: var(--text-main); margin-bottom: 10px; }
+        .k-card-whatsapp { display: inline-block; margin: -4px 0 10px; color: #15803d; font-size: 11px; font-weight: 700; text-decoration: none; }
+        .k-card-whatsapp:hover { text-decoration: underline; }
         .k-card-items { font-size: 12px; color: var(--text-muted); margin-bottom: 15px; line-height: 1.6; padding-left: 18px; }
         .k-card-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 10px; font-size: 11px; color: var(--text-muted); }
         .k-card-footer strong { color: var(--text-main); font-size: 13px; font-weight: 800; }
@@ -618,7 +620,7 @@
 
             <div style="margin-bottom: 25px; font-size: 13px; color: var(--text-main); line-height: 1.6; background: #fff; border: 1px solid var(--border); padding: 15px; border-radius: 8px;">
                 <div><span style="color: var(--text-muted); width: 80px; display: inline-block;">Cliente:</span> <strong id="detalhe_cliente"></strong></div>
-                <div><span style="color: var(--text-muted); width: 80px; display: inline-block;">WhatsApp:</span> <strong id="detalhe_whatsapp"></strong></div>
+                <div><span style="color: var(--text-muted); width: 80px; display: inline-block;">WhatsApp:</span> <a id="detalhe_whatsapp" target="_blank" rel="noopener noreferrer"></a></div>
                 <div><span style="color: var(--text-muted); width: 80px; display: inline-block;">Endereço:</span> <strong id="detalhe_endereco"></strong></div>
                 <div><span style="color: var(--text-muted); width: 80px; display: inline-block;">Logística:</span> <strong id="detalhe_frete_tipo"></strong></div>
             </div>
@@ -731,14 +733,19 @@
                 data.forEach(p => {
                     bancoDePedidos[p.id] = p;
                     counts[p.status] = (counts[p.status] || 0) + 1;
+                    const telefone = String(p.whatsapp || '').replace(/\D/g, '');
+                    const telefoneWhatsApp = telefone.length === 10 || telefone.length === 11
+                        ? `55${telefone}`
+                        : telefone;
                     
                     let itensHtml = '<ul class="k-card-items" style="margin:0; padding-left:15px; list-style-type: square;">';
-                    p.itens.forEach(i => { itensHtml += `<li>${i.quantidade}x ${i.nome} (${i.tamanho})</li>`; });
+                    p.itens.forEach(i => { itensHtml += `<li>${i.quantidade}x ${escaparHtml(i.nome)} (${escaparHtml(i.tamanho)})</li>`; });
                     itensHtml += '</ul>';
 
                     let cardHtml = `
                         <div class="kanban-card ${p.status}" onclick="abrirModalPedido(${p.id})">
-                            <div class="k-card-title">${p.cliente}</div>
+                            <div class="k-card-title">${escaparHtml(p.cliente)}</div>
+                            ${telefoneWhatsApp.length >= 12 ? `<a class="k-card-whatsapp" href="https://wa.me/${telefoneWhatsApp}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">WhatsApp ${escaparHtml(p.whatsapp)}</a>` : ''}
                             ${itensHtml}
                             <div class="k-card-footer">
                                 <span>${p.itens.reduce((a,i)=>a+i.quantidade,0)} itens</span>
@@ -836,7 +843,15 @@
 
             document.getElementById('detalhe_id').innerText = p.id;
             document.getElementById('detalhe_cliente').innerText = p.cliente;
-            document.getElementById('detalhe_whatsapp').innerText = p.whatsapp || 'Não informado';
+            const whatsappLink = document.getElementById('detalhe_whatsapp');
+            const telefone = String(p.whatsapp || '').replace(/\D/g, '');
+            whatsappLink.textContent = p.whatsapp || 'Não informado';
+            whatsappLink.hidden = false;
+            if (telefone) {
+                whatsappLink.href = `https://wa.me/${telefone.length === 10 || telefone.length === 11 ? `55${telefone}` : telefone}`;
+            } else {
+                whatsappLink.removeAttribute('href');
+            }
             document.getElementById('detalhe_endereco').innerText = p.endereco || 'Retirada Física / A combinar';
             document.getElementById('detalhe_frete_tipo').innerText = p.frete_tipo || 'Não selecionado';
             document.getElementById('detalhe_data').innerText = p.atualizado;

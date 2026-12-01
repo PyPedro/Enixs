@@ -1,4 +1,5 @@
 const CHAVE_CARRINHO_CATALOGO = 'fitnessclub-catalogo-carrinho';
+const CHAVE_DADOS_CHECKOUT = 'enixs-checkout-cliente';
 let carrinho = carregarCarrinho();
 let produtoTemp = null;
 let galeriaImagemAmpliada = null;
@@ -508,11 +509,19 @@ function finalizarPedido() {
         erroCarrinho.style.display = 'none';
     }
     const campoNome = document.getElementById('catalogCustomerName');
+    const campoWhatsapp = document.getElementById('catalogCustomerWhatsapp');
     const erroModal = document.getElementById('catalogCheckoutError');
-    if (campoNome) campoNome.value = '';
+    try {
+        const dadosSalvos = JSON.parse(localStorage.getItem(CHAVE_DADOS_CHECKOUT) || '{}');
+        if (campoNome) campoNome.value = typeof dadosSalvos.nome === 'string' ? dadosSalvos.nome : '';
+        if (campoWhatsapp) campoWhatsapp.value = typeof dadosSalvos.whatsapp === 'string' ? dadosSalvos.whatsapp : '';
+        if (campoWhatsapp) mascararWhatsAppCheckout(campoWhatsapp);
+    } catch (erroStorage) {
+        console.warn('Não foi possível carregar os dados de contato salvos.', erroStorage);
+    }
     if (erroModal) {
         erroModal.textContent = '';
-        erroModal.style.display = 'none';
+        erroModal.hidden = true;
     }
     const modal = document.getElementById('catalogCheckoutModal');
     if (!modal) {
@@ -520,7 +529,7 @@ function finalizarPedido() {
         return;
     }
     modal.style.display = 'flex';
-    campoNome?.focus();
+    (campoNome?.value ? campoWhatsapp : campoNome)?.focus();
 }
 
 function fecharModalCheckout() {
@@ -528,17 +537,35 @@ function fecharModalCheckout() {
     if (modal) modal.style.display = 'none';
 }
 
-function confirmarEnvioPedido(evento) {
+function mascararWhatsAppCheckout(campo) {
+    let numeros = campo.value.replace(/\D/g, '');
+    if (numeros.startsWith('55') && (numeros.length === 12 || numeros.length === 13)) numeros = numeros.slice(2);
+    numeros = numeros.slice(0, 11);
+    if (numeros.length > 10) {
+        campo.value = `(${numeros.slice(0, 2)}) ${numeros.slice(2, 7)}-${numeros.slice(7)}`;
+    } else if (numeros.length > 6) {
+        campo.value = `(${numeros.slice(0, 2)}) ${numeros.slice(2, 6)}-${numeros.slice(6)}`;
+    } else if (numeros.length > 2) {
+        campo.value = `(${numeros.slice(0, 2)}) ${numeros.slice(2)}`;
+    } else if (numeros.length) {
+        campo.value = `(${numeros}`;
+    }
+}
+
+async function confirmarEnvioPedido(evento) {
     evento.preventDefault();
     const campoNome = document.getElementById('catalogCustomerName');
     const nome = campoNome?.value.trim() || '';
+    const campoWhatsapp = document.getElementById('catalogCustomerWhatsapp');
+    const whatsapp = campoWhatsapp?.value.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '') || '';
     const erroModal = document.getElementById('catalogCheckoutError');
-    if (!nome) {
+    const botao = document.getElementById('catalogCheckoutSubmit');
+    if (!nome || nome.length > 100 || ![10, 11].includes(whatsapp.length)) {
         if (erroModal) {
-            erroModal.textContent = 'Informe seu nome para enviar o pedido.';
-            erroModal.style.display = 'block';
+            erroModal.textContent = !nome ? 'Informe seu nome.' : 'Informe um WhatsApp com DDD válido.';
+            erroModal.hidden = false;
         }
-        campoNome?.focus();
+        (!nome ? campoNome : campoWhatsapp)?.focus();
         return;
     }
 
@@ -568,16 +595,50 @@ function confirmarEnvioPedido(evento) {
         }
         return;
     }
-    const linhasProdutos = itens.map(item =>
-        `${Number(item.quantidade)}x ${item.nome} - Tam. ${item.tamanho} - Subtotal: ${formatarValor(Number(item.preco) * Number(item.quantidade))}`
-    );
-    const mensagem = [
-        `Olá, o meu nome é ${nome}. Segue o resumo do meu pedido:`,
-        ...linhasProdutos,
-        `Total do Pedido: ${formatarValor(total)}`
-    ].join('\n');
-    window.location.href = `https://wa.me/5581996967175?text=${encodeURIComponent(mensagem)}`;
+    if (botao) {
+        botao.disabled = true;
+        botao.textContent = 'Registrando pedido...';
+    }
+    if (erroModal) erroModal.hidden = true;
+    try {
+        const resposta = await fetch('/api/pedidos/convidado', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nome, whatsapp, carrinho: itens }),
+        });
+        const dados = await resposta.json();
+        if (!resposta.ok || !dados.sucesso) {
+            if (erroModal) {
+                erroModal.textContent = dados.mensagem || 'Não foi possível registrar o pedido.';
+                erroModal.hidden = false;
+            }
+            return;
+        }
+        try {
+            localStorage.setItem(CHAVE_DADOS_CHECKOUT, JSON.stringify({ nome, whatsapp }));
+        } catch (erroStorage) {
+            console.warn('Não foi possível salvar os dados de contato neste navegador.', erroStorage);
+        }
+        carrinho = [];
+        salvarCarrinho();
+        atualizarCarrinho();
+        fecharModalCheckout();
+        window.location.href = dados.url_whatsapp;
+    } catch (erroConexao) {
+        console.error('Não foi possível registrar o pedido de convidado.', erroConexao);
+        if (erroModal) {
+            erroModal.textContent = 'Erro de conexão ao registrar o pedido. Tente novamente.';
+            erroModal.hidden = false;
+        }
+    } finally {
+        if (botao) {
+            botao.disabled = false;
+            botao.textContent = 'Registrar pedido';
+        }
+    }
 }
+
+document.getElementById('catalogCustomerWhatsapp')?.addEventListener('input', evento => mascararWhatsAppCheckout(evento.currentTarget));
 
 document.getElementById('cartItems')?.addEventListener('click', evento => {
     const botao = evento.target.closest('button[data-cart-action]');

@@ -9,9 +9,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=31">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=32">
 </head>
-<body>
+<body class="home-page">
 
     <!-- Cabeçalho Principal -->
     <header class="main-header">
@@ -34,8 +34,6 @@
             </details>
             {% if usuario_logado %}
             <a class="mobile-menu-account" href="/logout">OLÁ, {{ nome_usuario.split()[0] | upper }} (SAIR)</a>
-            {% else %}
-            <a class="mobile-menu-account" href="#" onclick="abrirAuthModal(); return false;">ENTRAR / CADASTRAR</a>
             {% endif %}
         </nav>
         <a class="logo-container" href="{{ url_for('main.index') }}" aria-label="Enixs Jeans, início">
@@ -59,14 +57,6 @@
                         <circle cx="12" cy="7" r="4"></circle>
                     </svg>
                     <span>OLÁ, {{ nome_usuario.split()[0] | upper }} (SAIR)</span>
-                </a>
-            {% else %}
-                <a href="#" onclick="abrirAuthModal(); return false;" class="nav-icon-link account-trigger">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="12" cy="7" r="4"></circle>
-                    </svg>
-                    <span>ENTRAR / CADASTRAR</span>
                 </a>
             {% endif %}
 
@@ -308,15 +298,21 @@
         </div>
         <div id="cartItems" class="cart-items"><p class="empty-cart">Seu pedido está vazio.</p></div>
         <div class="cart-footer">
+            {% if usuario_logado %}
             <div class="frete-box">
                 <input type="text" id="cepInput" placeholder="CEP (Apenas números)" maxlength="8">
                 <button onclick="calcularFrete()">Calcular Frete</button>
             </div>
             <div id="freteResultado" class="frete-resultado"></div>
+            {% else %}
+            <p class="guest-shipping-note">Frete a combinar pelo WhatsApp.</p>
+            {% endif %}
             
             <div class="total-row"><strong>Subtotal de Produtos:</strong> <span id="cartSubtotal">R$ 0,00</span></div>
             
+            {% if usuario_logado %}
             <div class="total-row" id="rowFrete" style="display: none;"><strong>Frete:</strong> <span id="cartFreteValue">R$ 0,00</span></div>
+            {% endif %}
             <div class="total-row total-final"><strong>Valor Total:</strong> <span id="cartDrawerTotal">R$ 0,00</span></div>
             
             <button class="btn-checkout" onclick="finalizarPedido()">Finalizar Pedido</button>
@@ -349,6 +345,20 @@
                 <button onclick="fazerCadastro()" style="width: 100%; padding: 12px; background: var(--brand-purple); color: #fff; border: none; border-radius: 4px; font-weight: 700; font-size: 12px; cursor: pointer;">CRIAR CONTA E ACESSAR</button>
             </div>
         </div>
+    </div>
+
+    <div id="guestCheckoutModal" class="guest-checkout-modal" role="dialog" aria-modal="true" aria-labelledby="guestCheckoutTitle" hidden>
+        <form class="guest-checkout-form" onsubmit="confirmarPedidoConvidado(event)">
+            <button type="button" class="guest-checkout-close" aria-label="Fechar" onclick="fecharCheckoutConvidado()">×</button>
+            <h3 id="guestCheckoutTitle">Finalizar pedido</h3>
+            <p>Informe seus dados para registrar o pedido. O frete será combinado pelo WhatsApp.</p>
+            <label for="guestCustomerName">Nome</label>
+            <input id="guestCustomerName" name="nome" type="text" autocomplete="name" maxlength="100" required>
+            <label for="guestCustomerWhatsapp">WhatsApp</label>
+            <input id="guestCustomerWhatsapp" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="(00) 00000-0000" required>
+            <p id="guestCheckoutError" class="guest-checkout-error" role="alert" aria-live="polite" hidden></p>
+            <button id="guestCheckoutSubmit" class="btn-checkout" type="submit">Registrar pedido</button>
+        </form>
     </div>
 
     <!-- Modal Customizado de Aviso -->
@@ -409,7 +419,7 @@
     <script>
         const usuarioLogado = {{ 'true' if usuario_logado else 'false' }};
     </script>
-    <script src="{{ url_for('static', filename='script.js') }}?v=18"></script>
+    <script src="{{ url_for('static', filename='script.js') }}?v=19"></script>
     <script src="{{ url_for('static', filename='navigation.js') }}?v=1"></script>
     <script src="{{ url_for('static', filename='hero-slider.js') }}?v=2" defer></script>
     <script src="{{ url_for('static', filename='promotion-carousel.js') }}?v=1" defer></script>

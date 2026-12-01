@@ -1,7 +1,9 @@
 import csv
+import hashlib
 import io
 import math
 import os
+import secrets
 from PIL import Image, ImageOps, UnidentifiedImageError
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, session, current_app, flash
 from app.models import Produto, ProdutoImagem, Usuario, Pedido, Admin, Visita, ImagemSite, ImportacaoEstoque, completar_tamanhos
@@ -904,8 +906,12 @@ def api_admin_pedidos():
                 item['codigo'] = prod.codigo if prod else '-'
                 itens_enriquecidos.append(item)
 
+        usuario = p.usuario
         resultado.append({
-            "id": p.id, "cliente": p.usuario.nome, "whatsapp": p.usuario.whatsapp, "endereco": p.endereco, "frete_tipo": p.frete_tipo,
+            "id": p.id,
+            "cliente": p.cliente_nome or (usuario.nome if usuario else 'Cliente não identificado'),
+            "whatsapp": p.cliente_whatsapp or (usuario.whatsapp if usuario else None),
+            "endereco": p.endereco, "frete_tipo": p.frete_tipo,
             "status": p.status, "total": p.valor_total, "itens": itens_enriquecidos, "atualizado": p.data_atualizacao.strftime('%d/%m %H:%M')
         })
     return jsonify(resultado)
@@ -1370,7 +1376,7 @@ def api_admin_dashboard():
         if p.status in ['PAGO', 'SEPARACAO', 'CONCLUIDO']:
             fat += p.valor_total
             qtd_vendas += 1
-            nome_cliente = p.usuario.nome if p.usuario else 'Cliente não identificado'
+            nome_cliente = p.cliente_nome or (p.usuario.nome if p.usuario else 'Cliente não identificado')
             clientes_compras[nome_cliente] = clientes_compras.get(nome_cliente, 0) + 1
             if p.itens and p.itens != '[]':
                 for item in json.loads(p.itens):
@@ -1440,7 +1446,9 @@ def api_admin_marketing():
                 prod_abandonados[nome] = prod_abandonados.get(nome, 0) + item['quantidade']
     
     top_abandonados = sorted(prod_abandonados.items(), key=lambda x: x[1], reverse=True)[:5]
-    usuarios_marketing = Usuario.query.order_by(Usuario.nome.asc()).all()
+    usuarios_marketing = Usuario.query.filter(
+        ~Usuario.email.like('guest+%@checkout.invalid')
+    ).order_by(Usuario.nome.asc()).all()
     return jsonify({
         "funil": {"visitas": visitas, "iniciados": pedidos_iniciados, "pagos": pedidos_pagos},
         "conversao": taxa_conversao,
@@ -1451,7 +1459,9 @@ def api_admin_marketing():
 @main_bp.route('/api/admin/usuarios')
 def api_admin_usuarios():
     if not session.get('admin_logado'): return jsonify([])
-    usuarios = Usuario.query.order_by(Usuario.nome.asc()).all()
+    usuarios = Usuario.query.filter(
+        ~Usuario.email.like('guest+%@checkout.invalid')
+    ).order_by(Usuario.nome.asc()).all()
     return jsonify([{
         "id": u.id,
         "nome": u.nome,
@@ -1565,6 +1575,146 @@ def sync_carrinho():
         db.session.commit()
 
     return jsonify({"sucesso": True})
+
+def normalizar_whatsapp_convidado(valor):
+    numeros = re.sub(r'\D', '', str(valor or ''))
+    if numeros.startswith('55') and len(numeros) in (12, 13):
+        numeros = numeros[2:]
+    return numeros if len(numeros) in (10, 11) else None
+
+
+@main_bp.route('/api/pedidos/convidado', methods=['POST'])
+def criar_pedido_convidado():
+    dados = request.get_json(silent=True) or {}
+    nome = re.sub(r'\s+', ' ', str(dados.get('nome') or '').strip())
+    whatsapp = normalizar_whatsapp_convidado(dados.get('whatsapp'))
+    carrinho = dados.get('carrinho')
+
+    if not nome or len(nome) > 100:
+        return jsonify({"sucesso": False, "mensagem": "Informe um nome válido."}), 400
+    if not whatsapp:
+        return jsonify({"sucesso": False, "mensagem": "Informe um WhatsApp brasileiro válido com DDD."}), 400
+    if not isinstance(carrinho, list) or not carrinho:
+        return jsonify({"sucesso": False, "mensagem": "O carrinho está vazio."}), 400
+    if len(carrinho) > 200:
+        return jsonify({"sucesso": False, "mensagem": "O pedido contém itens demais."}), 400
+
+    itens_pedido = []
+    quantidades_reservadas = {}
+    for item in carrinho:
+        if not isinstance(item, dict):
+            return jsonify({"sucesso": False, "mensagem": "Há um item inválido no carrinho."}), 400
+        try:
+            produto_id = int(item.get('id'))
+            quantidade = int(item.get('quantidade'))
+        except (TypeError, ValueError):
+            return jsonify({"sucesso": False, "mensagem": "Produto ou quantidade inválida no carrinho."}), 400
+
+        tamanho_nome = str(item.get('tamanho') or '').strip()
+        if quantidade < 1 or quantidade > 1000 or not tamanho_nome or len(tamanho_nome) > 20:
+            return jsonify({"sucesso": False, "mensagem": "Informe tamanhos e quantidades válidos."}), 400
+
+        produto = Produto.query.get(produto_id)
+        if not produto or not produto.ativo:
+            return jsonify({"sucesso": False, "mensagem": "Um produto do pedido não está mais disponível."}), 409
+
+        cor_solicitada = item.get('cor')
+        variante = next(
+            (opcao for opcao in variantes_do_produto(produto)
+             if chave_cor(opcao.get('cor')) == chave_cor(cor_solicitada)),
+            None,
+        )
+        tamanho = next(
+            (opcao for opcao in (variante or {}).get('tamanhos', [])
+             if str(opcao.get('nome', '')).casefold() == tamanho_nome.casefold()),
+            None,
+        )
+        if not tamanho:
+            return jsonify({"sucesso": False, "mensagem": f"O tamanho {tamanho_nome} não está disponível para {produto.nome}."}), 409
+
+        chave_estoque = (produto.id, chave_cor(variante.get('cor')), tamanho_nome.casefold())
+        estoque_disponivel = max(0, int(tamanho.get('estoque', 0) or 0) - quantidades_reservadas.get(chave_estoque, 0))
+        if quantidade > estoque_disponivel:
+            return jsonify({
+                "sucesso": False,
+                "mensagem": f"Estoque insuficiente para {produto.nome}, tamanho {tamanho_nome}. Restam {estoque_disponivel} unidades.",
+            }), 409
+        quantidades_reservadas[chave_estoque] = quantidades_reservadas.get(chave_estoque, 0) + quantidade
+
+        oferta = oferta_do_produto(produto)
+        preco = oferta['preco'] if oferta['desconto'] else float(tamanho.get('preco') or produto.preco)
+        itens_pedido.append({
+            'id': produto.id,
+            'nome': produto.nome,
+            'tamanho': str(tamanho['nome']),
+            'cor': variante.get('cor'),
+            'corAleatoria': bool(item.get('corAleatoria')),
+            'preco': round(float(preco), 2),
+            'quantidade': quantidade,
+            'imagem': produto.imagem_url,
+        })
+
+    subtotal = round(sum(item['preco'] * item['quantidade'] for item in itens_pedido), 2)
+    if subtotal < VALOR_MINIMO_PEDIDO:
+        falta = VALOR_MINIMO_PEDIDO - subtotal
+        return jsonify({
+            "sucesso": False,
+            "mensagem": f"O pedido mínimo é de R$ {VALOR_MINIMO_PEDIDO:.2f}. Adicione mais R$ {falta:.2f} em produtos para finalizar.",
+        }), 400
+
+    chave_cliente = hashlib.sha256(whatsapp.encode('utf-8')).hexdigest()
+    email_convidado = f'guest+{chave_cliente}@checkout.invalid'
+    usuario = Usuario.query.filter_by(email=email_convidado).first()
+    if not usuario:
+        usuario = Usuario(
+            nome=nome,
+            email=email_convidado,
+            senha=generate_password_hash(secrets.token_urlsafe(32), method='pbkdf2:sha256'),
+            whatsapp=whatsapp,
+        )
+        db.session.add(usuario)
+        db.session.flush()
+
+    for produto_id, cor_chave, tamanho_chave in quantidades_reservadas:
+        produto = Produto.query.get(produto_id)
+        quantidade = quantidades_reservadas[(produto_id, cor_chave, tamanho_chave)]
+        variante = next(
+            (opcao for opcao in variantes_do_produto(produto) if chave_cor(opcao.get('cor')) == cor_chave),
+            None,
+        )
+        tamanho = next(
+            (opcao for opcao in (variante or {}).get('tamanhos', [])
+             if str(opcao.get('nome', '')).casefold() == tamanho_chave),
+            None,
+        )
+        atualizar_estoque_variante(produto, (variante or {}).get('cor'), tamanho['nome'], -quantidade)
+
+    pedido = Pedido(
+        usuario_id=usuario.id,
+        cliente_nome=nome,
+        cliente_whatsapp=whatsapp,
+        status='ABERTO',
+        itens=json.dumps(itens_pedido, ensure_ascii=False),
+        valor_total=subtotal,
+        frete_tipo='A combinar',
+    )
+    db.session.add(pedido)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"sucesso": False, "mensagem": "Não foi possível registrar o pedido. Tente novamente."}), 409
+
+    linhas = [f"{item['quantidade']}x {item['nome']} - Tam. {item['tamanho']} - R$ {item['preco'] * item['quantidade']:.2f}" for item in itens_pedido]
+    mensagem = '\n'.join([
+        f"Olá! Sou {nome} ({whatsapp}) e gostaria de confirmar o pedido #{pedido.id}:",
+        *linhas,
+        f"Total dos produtos: R$ {subtotal:.2f}",
+        "Frete: a combinar",
+    ])
+    numero_loja = re.sub(r'\D', '', current_app.config.get('WHATSAPP_LOJA') or '5581994597999')
+    url_whatsapp = f"https://wa.me/{numero_loja}?text={requests.utils.quote(mensagem)}"
+    return jsonify({"sucesso": True, "pedido_id": pedido.id, "url_whatsapp": url_whatsapp}), 201
 
 @main_bp.route('/calcular-frete', methods=['POST'])
 def calcular_frete():

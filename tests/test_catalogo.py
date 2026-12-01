@@ -243,7 +243,7 @@ def test_vitrines_mostram_header_mobile_e_dots_sem_miniaturas(monkeypatch):
     assert 'evento.pointerType === \'touch\'' in script_catalogo
 
 
-def test_script_do_catalogo_usa_carrinho_local_e_checkout_whatsapp(monkeypatch):
+def test_script_do_catalogo_usa_carrinho_local_e_checkout_convidado(monkeypatch):
     monkeypatch.setenv('DATABASE_URL', 'sqlite://')
     app = create_app()
 
@@ -254,13 +254,13 @@ def test_script_do_catalogo_usa_carrinho_local_e_checkout_whatsapp(monkeypatch):
     script = resposta.get_data(as_text=True)
     assert 'localStorage.setItem' in script
     assert 'localStorage.getItem(CHAVE_CARRINHO_CATALOGO)' in script
-    assert 'encodeURIComponent(mensagem)' in script
-    assert 'https://wa.me/5581996967175?text=' in script
-    assert "fetch(" not in script
+    assert "fetch('/api/pedidos/convidado'" in script
+    assert 'window.location.href = dados.url_whatsapp' in script
     assert 'window.prompt' not in script
     assert 'window.alert' not in script
     assert 'if (total < 500)' in script
     assert 'confirmarEnvioPedido' in script
+    assert "catalogCustomerWhatsapp" in script
 
 
 def test_admin_desconto_em_lote_valida_todos_antes_de_alterar(monkeypatch):

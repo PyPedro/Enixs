@@ -79,6 +79,13 @@ def create_app():
             with db.engine.begin() as conexao:
                 conexao.execute(text('ALTER TABLE usuario ADD COLUMN cliente_especial BOOLEAN NOT NULL DEFAULT FALSE'))
 
+        colunas_pedido = {coluna['name'] for coluna in inspect(db.engine).get_columns('pedido')}
+        with db.engine.begin() as conexao:
+            if 'cliente_nome' not in colunas_pedido:
+                conexao.execute(text('ALTER TABLE pedido ADD COLUMN cliente_nome VARCHAR(100)'))
+            if 'cliente_whatsapp' not in colunas_pedido:
+                conexao.execute(text('ALTER TABLE pedido ADD COLUMN cliente_whatsapp VARCHAR(20)'))
+
         colunas_produto = {coluna['name'] for coluna in inspect(db.engine).get_columns('produto')}
         with db.engine.begin() as conexao:
             for coluna in ('preco_p', 'preco_m', 'preco_g', 'preco_gg'):

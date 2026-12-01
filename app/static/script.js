@@ -4,6 +4,7 @@ let produtoTemp = null;
 let galeriaImagemAmpliada = null;
 let imagemOrigemAmpliada = null;
 let indiceImagemAmpliada = 0;
+const CHAVE_DADOS_CHECKOUT = 'enixs-checkout-cliente';
 
 function trocarImagemProduto(botao, imagemUrl) {
     const galeria = botao.closest('.product-gallery');
@@ -278,19 +279,10 @@ function fazerCadastro() {
 // CARRINHO E GRADE DE TAMANHOS
 // ==========================================
 function tentarAbrirCarrinho() {
-    if (!usuarioLogado) {
-        mostrarAviso("Para acessar seu pedido e cotar frete, é necessário fazer cadastro ou entrar na sua conta.", "Área Restrita a Lojistas");
-        abrirAuthModal();
-        return;
-    }
     toggleCarrinho();
 }
 
 function toggleCarrinho() {
-    if (!usuarioLogado) {
-        abrirAuthModal();
-        return;
-    }
     const drawer = document.getElementById('cartDrawer');
     const overlay = document.getElementById('cartOverlay');
     if (drawer && overlay) {
@@ -347,12 +339,6 @@ function faixaDePreco(produto, tamanho) {
 }
 
 function abrirModalGrade(id, nome, variantes, imagem, ehConjunto = false, relacionado = null) {
-    if (!usuarioLogado) {
-        mostrarAviso("Faça login ou cadastre-se para montar seu pedido de atacado.", "Acesso Lojista");
-        abrirAuthModal();
-        return;
-    }
-
     produtoTemp = { id, nome, imagem, variantes, ehConjunto, relacionado, modoCompra: 'individual' };
     document.getElementById('gradeNomeProduto').innerText = nome;
     document.getElementById('productColorChoices').textContent = 'Cores variadas. No atacado, as cores são enviadas de maneira aleatória.';
@@ -763,6 +749,11 @@ function finalizarPedido() {
         return;
     }
 
+    if (!usuarioLogado) {
+        abrirCheckoutConvidado();
+        return;
+    }
+
     const btnCheckout = document.querySelector('.btn-checkout');
     if (btnCheckout) {
         btnCheckout.innerText = 'Validando pedido...';
@@ -804,6 +795,100 @@ function finalizarPedido() {
         }
     });
 }
+
+function mascararWhatsAppCheckout(campo) {
+    let numeros = campo.value.replace(/\D/g, '');
+    if (numeros.startsWith('55') && (numeros.length === 12 || numeros.length === 13)) numeros = numeros.slice(2);
+    numeros = numeros.slice(0, 11);
+    if (numeros.length > 10) {
+        campo.value = `(${numeros.slice(0, 2)}) ${numeros.slice(2, 7)}-${numeros.slice(7)}`;
+    } else if (numeros.length > 6) {
+        campo.value = `(${numeros.slice(0, 2)}) ${numeros.slice(2, 6)}-${numeros.slice(6)}`;
+    } else if (numeros.length > 2) {
+        campo.value = `(${numeros.slice(0, 2)}) ${numeros.slice(2)}`;
+    } else if (numeros.length) {
+        campo.value = `(${numeros}`;
+    }
+}
+
+function abrirCheckoutConvidado() {
+    const modal = document.getElementById('guestCheckoutModal');
+    const nome = document.getElementById('guestCustomerName');
+    const whatsapp = document.getElementById('guestCustomerWhatsapp');
+    const erro = document.getElementById('guestCheckoutError');
+    if (!modal || !nome || !whatsapp || !erro) {
+        mostrarAviso('Não foi possível abrir o formulário de finalização. Atualize a página e tente novamente.', 'Erro no pedido');
+        return;
+    }
+    try {
+        const dadosSalvos = JSON.parse(localStorage.getItem(CHAVE_DADOS_CHECKOUT) || '{}');
+        nome.value = typeof dadosSalvos.nome === 'string' ? dadosSalvos.nome : '';
+        whatsapp.value = typeof dadosSalvos.whatsapp === 'string' ? dadosSalvos.whatsapp : '';
+        mascararWhatsAppCheckout(whatsapp);
+    } catch (erroStorage) {
+        console.warn('Não foi possível carregar os dados de contato salvos.', erroStorage);
+    }
+    erro.hidden = true;
+    erro.textContent = '';
+    modal.hidden = false;
+    (nome.value ? whatsapp : nome).focus();
+}
+
+function fecharCheckoutConvidado() {
+    const modal = document.getElementById('guestCheckoutModal');
+    if (modal) modal.hidden = true;
+}
+
+async function confirmarPedidoConvidado(evento) {
+    evento.preventDefault();
+    const nome = document.getElementById('guestCustomerName').value.trim();
+    const whatsappCampo = document.getElementById('guestCustomerWhatsapp');
+    const whatsapp = whatsappCampo.value.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+    const erro = document.getElementById('guestCheckoutError');
+    const botao = document.getElementById('guestCheckoutSubmit');
+    if (!nome || nome.length > 100 || ![10, 11].includes(whatsapp.length)) {
+        erro.textContent = !nome ? 'Informe seu nome.' : 'Informe um WhatsApp com DDD válido.';
+        erro.hidden = false;
+        (!nome ? document.getElementById('guestCustomerName') : whatsappCampo).focus();
+        return;
+    }
+
+    botao.disabled = true;
+    botao.textContent = 'Registrando pedido...';
+    erro.hidden = true;
+    try {
+        const resposta = await fetch('/api/pedidos/convidado', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nome, whatsapp, carrinho }),
+        });
+        const dados = await resposta.json();
+        if (!resposta.ok || !dados.sucesso) {
+            erro.textContent = dados.mensagem || 'Não foi possível registrar o pedido.';
+            erro.hidden = false;
+            return;
+        }
+        try {
+            localStorage.setItem(CHAVE_DADOS_CHECKOUT, JSON.stringify({ nome, whatsapp }));
+        } catch (erroStorage) {
+            console.warn('Não foi possível salvar os dados de contato neste navegador.', erroStorage);
+        }
+        carrinho = [];
+        freteSelecionadoValor = 0;
+        atualizarCarrinho();
+        fecharCheckoutConvidado();
+        window.location.href = dados.url_whatsapp;
+    } catch (erroConexao) {
+        console.error('Não foi possível registrar o pedido de convidado.', erroConexao);
+        erro.textContent = 'Erro de conexão ao registrar o pedido. Tente novamente.';
+        erro.hidden = false;
+    } finally {
+        botao.disabled = false;
+        botao.textContent = 'Registrar pedido';
+    }
+}
+
+document.getElementById('guestCustomerWhatsapp')?.addEventListener('input', evento => mascararWhatsAppCheckout(evento.currentTarget));
 
 // ==========================================
 // SISTEMA DE BUSCA EM TEMPO REAL
@@ -857,6 +942,7 @@ function filtrarProdutos() {
 }
 
 document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') fecharCheckoutConvidado();
     if (event.key === "Escape" || event.key === "Enter") {
         fecharBuscaModal();
     }
